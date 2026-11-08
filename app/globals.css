@@ -3190,3 +3190,84 @@ details[open] > summary .clinical-case-reveal {
   font-weight: 650;
   border-bottom-width: 3px;
 }
+
+/* Free image search (Wikimedia Commons) */
+.free-image-search {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+}
+.free-image-search > summary {
+  cursor: pointer;
+  color: var(--green);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.free-image-query {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+.free-image-query input {
+  flex: 1;
+  min-width: 0;
+}
+.free-image-query button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.free-image-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.free-image-results li {
+  display: grid;
+  grid-template-rows: 140px auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.free-image-results img {
+  width: 100%;
+  height: 140px;
+  object-fit: contain;
+  background: #fff;
+}
+.free-image-results li > div {
+  display: grid;
+  gap: 3px;
+  padding: 8px 10px;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+.free-image-licence {
+  justify-self: start;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--green);
+  font-weight: 600;
+}
+.free-image-author {
+  color: var(--muted);
+}
+.free-image-results .button-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+.free-image-results .button-row a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--green);
+}

@@ -24,6 +24,7 @@ import { request, message } from "@/lib/client";
 import type { Article } from "@/lib/content";
 import DocumentEditor, { type DocumentEditorHandle } from "./document-editor";
 import DiagramEditor from "./diagram-editor";
+import FreeImageSearch from "./free-image-search";
 
 type Props = {
   value: string;
@@ -199,6 +200,7 @@ export default function BlockEditor({
       disabled={disabled}
       onChange={(text) => update(block.id, { text })}
       upload={uploadMedia}
+      notify={notify}
     />
   );
   return (
@@ -324,6 +326,18 @@ export default function BlockEditor({
                         onChange={(event) => update(block.id, { credit: event.target.value })}
                       />
                     </label>
+                    <FreeImageSearch
+                      initialQuery={block.caption || ""}
+                      disabled={disabled}
+                      notify={notify}
+                      onPick={(image) =>
+                        update(block.id, {
+                          source: image.url,
+                          credit: image.credit,
+                          caption: block.caption || image.caption,
+                        })
+                      }
+                    />
                     <label className="checkbox-label">
                       <input
                         type="checkbox"
@@ -523,6 +537,18 @@ export default function BlockEditor({
                       onChange={(event) => update(block.id, { credit: event.target.value })}
                     />
                   </label>
+                  <FreeImageSearch
+                    initialQuery={block.caption || ""}
+                    disabled={disabled}
+                    notify={notify}
+                    onPick={(image) =>
+                      update(block.id, {
+                        source: image.url,
+                        credit: image.credit,
+                        caption: block.caption || image.caption,
+                      })
+                    }
+                  />
                   <label className="checkbox-label">
                     <input
                       type="checkbox"

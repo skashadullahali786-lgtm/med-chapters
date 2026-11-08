@@ -3,6 +3,7 @@
 import { useState, type MouseEvent } from "react";
 import { Trash2 } from "lucide-react";
 import { diagramImage, parseDiagram, serializeDiagram, type Diagram } from "@/lib/diagram";
+import FreeImageSearch from "./free-image-search";
 
 /**
  * Editor for a labelled diagram: upload an original or licensed image, then click on it to
@@ -13,11 +14,13 @@ export default function DiagramEditor({
   disabled,
   onChange,
   upload,
+  notify,
 }: {
   text: string;
   disabled: boolean;
   onChange: (text: string) => void;
   upload: (file: File) => Promise<string | undefined>;
+  notify: (text: string) => void;
 }) {
   const diagram = parseDiagram(text);
   const image = diagramImage(diagram);
@@ -108,6 +111,19 @@ export default function DiagramEditor({
         />
       </label>
       {busy && <p role="status">Uploading…</p>}
+      <FreeImageSearch
+        initialQuery={diagram.caption}
+        disabled={disabled}
+        notify={notify}
+        onPick={(image) =>
+          save({
+            ...diagram,
+            image: image.url,
+            credit: image.credit,
+            caption: diagram.caption || image.caption,
+          })
+        }
+      />
       {image && (
         <>
           <p className="field-hint">

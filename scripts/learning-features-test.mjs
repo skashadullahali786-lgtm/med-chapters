@@ -6,7 +6,7 @@ import { registerHooks } from "node:module";
 registerHooks({
   resolve(specifier, context, nextResolve) {
     const internal =
-      /^\.\/(blocks|brand|content|note-format|topic-blueprints|diagram|clinical-case|topic-links|revision-sheet|article-evidence|article-package)$/.test(
+      /^\.\/(blocks|brand|content|note-format|topic-blueprints|diagram|clinical-case|topic-links|revision-sheet|article-evidence|article-package|commons)$/.test(
         specifier,
       ) && context.parentURL?.includes("/lib/");
     return nextResolve(internal ? specifier + ".ts" : specifier, context);
@@ -195,6 +195,10 @@ assert.match(revisionNoteFormat, /```case/);
 assert.match(revisionNoteFormat, /\[\[topic-slug\]\]/);
 assert.match(revisionNoteFormat, /"case" field/);
 assert.match(revisionNoteFormat, /source and licence/);
+assert.match(
+  revisionNoteFormat,
+  /Wikimedia Commons files with their exact File: title and licence/,
+);
 
 // 9. ZIP packages: visual_captions.json may carry a credit; older caption files still work.
 const { zipSync, strToU8 } = await import("fflate");
@@ -234,6 +238,75 @@ assert.doesNotMatch(
   /"/,
 );
 
+// 10. Wikimedia Commons: only reusable licences, TASL-style credit, trusted image hosts only.
+const { reusableLicence, commonsCredit, commonsImages } = await import("../lib/commons.ts");
+const meta = (code, short, extra = {}) => ({
+  License: { value: code },
+  LicenseShortName: { value: short },
+  ...extra,
+});
+assert.equal(reusableLicence(meta("pd", "Public domain")), "Public domain");
+assert.equal(reusableLicence(meta("cc0", "CC0")), "CC0");
+assert.equal(reusableLicence(meta("cc-by-4.0", "CC BY 4.0")), "CC BY 4.0");
+assert.equal(reusableLicence(meta("cc-by-sa-3.0", "CC BY-SA 3.0")), "CC BY-SA 3.0");
+assert.equal(reusableLicence(meta("cc-by-nc-4.0", "CC BY-NC 4.0")), null);
+assert.equal(reusableLicence(meta("cc-by-nd-4.0", "CC BY-ND 4.0")), null);
+assert.equal(reusableLicence(meta("", "Fair use", { NonFree: { value: "true" } })), null);
+assert.equal(reusableLicence(meta("", "")), null);
+assert.equal(
+  commonsCredit("File:Gray786.png", "Public domain", "Henry Vandyke Carter"),
+  "Henry Vandyke Carter · Public domain · commons.wikimedia.org/wiki/File:Gray786.png",
+);
+assert(commonsCredit("File:A.png", "CC BY 4.0", "x".repeat(400)).length <= 200);
+const page = (title, thumb, mime, extmetadata) => ({
+  title,
+  imageinfo: [
+    {
+      url: thumb,
+      thumburl: thumb,
+      descriptionurl: "https://commons.wikimedia.org/wiki/" + title,
+      mime,
+      extmetadata,
+    },
+  ],
+});
+const found = commonsImages([
+  page(
+    "File:Ok.png",
+    "https://upload.wikimedia.org/a/Ok.png",
+    "image/png",
+    meta("pd", "Public domain", { Artist: { value: '<a href="x">Henry <b>Carter</b></a>' } }),
+  ),
+  page(
+    "File:Thumb.svg",
+    "https://thumb.wikimedia.org/a/Thumb.svg.png",
+    "image/svg+xml",
+    meta("cc-by-4.0", "CC BY 4.0"),
+  ),
+  page(
+    "File:Nc.png",
+    "https://upload.wikimedia.org/a/Nc.png",
+    "image/png",
+    meta("cc-by-nc-4.0", "CC BY-NC 4.0"),
+  ),
+  page("File:Evil.png", "https://evil.example/a.png", "image/png", meta("pd", "Public domain")),
+  page(
+    "File:Anim.gif",
+    "https://upload.wikimedia.org/a/Anim.gif",
+    "image/gif",
+    meta("pd", "Public domain"),
+  ),
+]);
+assert.deepEqual(
+  found.map((image) => image.title),
+  ["File:Ok.png", "File:Thumb.svg"],
+);
+assert.equal(found[0].author, "Henry Carter");
+assert.match(
+  found[1].credit,
+  /^Unknown author · CC BY 4\.0 · commons\.wikimedia\.org\/wiki\/File:Thumb\.svg$/,
+);
+
 console.log(
-  "Learning features: image credits, labelled diagrams, clinical cases, case-linked MCQs, chapter connections, revision sheet, offline export, ZIP image credits and advisories passed.",
+  "Learning features: image credits, labelled diagrams, clinical cases, case-linked MCQs, chapter connections, revision sheet, offline export, ZIP image credits, Commons licence filtering and advisories passed.",
 );
