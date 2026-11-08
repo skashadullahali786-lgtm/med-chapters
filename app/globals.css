@@ -1102,12 +1102,26 @@ details {
   border-radius: 6px;
 }
 .inline-citation {
-  font-size: 0.83em;
-  color: var(--green);
+  font-size: 0.62em;
+  line-height: 0;
+  vertical-align: super;
+  color: var(--muted);
+  opacity: 0.7;
   text-decoration: none;
-  padding: 1px 2px;
+  padding: 0 1px;
   border-radius: 3px;
   white-space: nowrap;
+}
+a.inline-citation + a.inline-citation::before {
+  content: ",";
+}
+.inline-citation:hover,
+.inline-citation:focus-visible {
+  opacity: 1;
+  color: var(--green);
+}
+.focus-mode .inline-citation {
+  display: none;
 }
 .inline-citation:hover,
 .inline-citation:focus-visible {

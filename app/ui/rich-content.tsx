@@ -89,6 +89,8 @@ export function Inline({
   return (
     <>
       {text
+        // Citations sit right after the word they support, so focus mode can hide them cleanly.
+        .replace(/[ \t]+(?=\[\d+\](?!\())/g, "")
         .split(
           /(\[\[[a-z0-9-]+(?:\|[^\]\n]{1,80})?\]\]|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\)|\[\d+\])/g,
         )
@@ -106,7 +108,7 @@ export function Inline({
                 aria-label={"Reference " + n}
                 onClick={(event) => onCite?.(event, "reference-" + n)}
               >
-                {part}
+                {n}
               </a>
             ) : (
               part

@@ -121,7 +121,7 @@ const html = renderToStaticMarkup(
 );
 assert.match(html, /<details class="note-section" open="">/);
 assert.match(html, /<h2 data-section="true" id="section-1">1\. Core concept/);
-assert.match(html, /<ul><li><strong>Parent<\/strong> <a[^>]*>\[1\]<\/a><ul><li>Child/);
+assert.match(html, /<ul><li><strong>Parent<\/strong><a[^>]*>1<\/a><ul><li>Child/);
 assert.match(html, /<th scope="col">Feature/);
 assert.match(html, /Left \| right/);
 assert.match(html, /tabindex="0"/);
@@ -132,7 +132,7 @@ assert.match(
   renderToStaticMarkup(
     React.createElement(RichContent, { body: "- **Key fact [1]**", references: 1 }),
   ),
-  /<strong>Key fact <a/,
+  /<strong>Key fact<a/,
 );
 const detailed = renderToStaticMarkup(
   React.createElement(RichContent, {
