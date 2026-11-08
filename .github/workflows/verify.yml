@@ -1,8 +1,13 @@
 name: Verify source
 on:
+  push:
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -10,11 +15,44 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "24"
+          node-version-file: .nvmrc
           cache: npm
       - run: npm run install:ci
+      - run: npm run format:check
+      - run: npm run lint
       - run: npm run typecheck
       - run: npm run test:notes
+      # Builds the Cloudflare Worker bundle only; nothing is deployed.
       - run: npm run build
-      - name: Lint (known baseline findings remain blocking)
-        run: npm run lint
+
+  workflow:
+    # Draft/review/publication safeguards against the local D1 emulator only.
+    # Uses the loopback mock sign-in; no Cloudflare credentials are available here.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm run install:ci
+      - run: npm run db:local
+      - name: Start local dev server
+        run: |
+          nohup npm run dev -- --port 5173 > dev.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf -o /dev/null http://127.0.0.1:5173/ && exit 0
+            sleep 2
+          done
+          cat dev.log
+          exit 1
+      - run: npm run test:notes:workflow
+        env:
+          MED_TEST_ORIGIN: http://127.0.0.1:5173
+      - run: node scripts/acceptance.mjs
+      - run: node scripts/learning-acceptance.mjs
+      - run: node scripts/enhancement-acceptance.mjs
+        env:
+          MED_TEST_ORIGIN: http://127.0.0.1:5173
+      - if: failure()
+        run: tail -100 dev.log
