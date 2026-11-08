@@ -10,6 +10,9 @@
   --warning: #795c28;
   --warning-bg: #f6f0e3;
   --error: #a23732;
+  /* Editing focus: blue, so it never matches content colours (green) or traps (amber). */
+  --editing: #2f63c7;
+  --editing-bg: #edf3ff;
 }
 html[data-theme="dark"] {
   color-scheme: dark;
@@ -23,6 +26,8 @@ html[data-theme="dark"] {
   --warning: #e4c487;
   --warning-bg: #3b3423;
   --error: #f2a69b;
+  --editing: #8fb3ff;
+  --editing-bg: #1e2a3d;
 }
 * {
   box-sizing: border-box;
@@ -2389,8 +2394,10 @@ button.subject-row-label:hover,
   cursor: text;
 }
 .document-editable:focus {
-  box-shadow: inset 2px 0 var(--green);
-  background: var(--soft);
+  background: var(--editing-bg);
+  box-shadow:
+    inset 3px 0 var(--editing),
+    0 0 0 1px color-mix(in srgb, var(--editing) 45%, transparent);
 }
 .document-editable[aria-disabled="true"] {
   cursor: default;
