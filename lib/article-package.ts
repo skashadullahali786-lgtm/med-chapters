@@ -19,16 +19,31 @@ const captionSchema = z.object({
   /** Source and licence, e.g. "Original illustration". Optional for older packages. */
   credit: z.string().trim().max(200).optional(),
 });
+const commonsTitle = z
+  .string()
+  .trim()
+  .regex(
+    /^File:[^\n|#<>[\]{}]{1,240}$/,
+    'Commons images need an exact title such as "File:Gray786.png".',
+  );
 const captionListSchema = z
   .array(
-    z.object({
-      file: z.string().trim().min(1),
-      after_heading: captionSchema.shape.heading,
-      caption: captionSchema.shape.caption,
-      credit: captionSchema.shape.credit,
-    }),
+    z
+      .object({
+        /** An image file inside the ZIP… */
+        file: z.string().trim().min(1).optional(),
+        /** …or a Wikimedia Commons file the importer fetches (licence re-checked on import). */
+        commons: commonsTitle.optional(),
+        after_heading: captionSchema.shape.heading,
+        caption: z.string().trim().max(1000).default(""),
+        credit: captionSchema.shape.credit,
+      })
+      .refine((entry) => !!entry.file !== !!entry.commons, "Give either file or commons.")
+      .refine((entry) => !entry.file || entry.caption.length > 0, "Give each image a caption."),
   )
   .max(12);
+
+export type CommonsVisual = { name: string; heading: string; caption: string };
 
 function readPackageJson(text: string, name: string): unknown {
   try {
@@ -43,12 +58,20 @@ function readCaptions(text: string, name: string) {
   const entries = Array.isArray(value) ? captionListSchema.safeParse(value) : null;
   const keyed = entries ? null : z.record(captionSchema).safeParse(value);
   if (entries ? !entries.success : !keyed?.success) {
-    throw new Error(name + " needs a filename and caption for each illustration.");
+    throw new Error(
+      name + " needs a file (or a Wikimedia Commons title) and a caption for each illustration.",
+    );
   }
+  const commons: CommonsVisual[] = entries?.success
+    ? entries.data.flatMap(({ commons: title, after_heading, caption }) =>
+        title
+          ? [{ name: title, heading: after_heading.replace(/^#{1,6}\s+/, "").trim(), caption }]
+          : [],
+      )
+    : [];
   const list = entries?.success
-    ? entries.data.map(
-        ({ file, after_heading, caption, credit }) =>
-          [file, { heading: after_heading, caption, credit }] as const,
+    ? entries.data.flatMap(({ file, after_heading, caption, credit }) =>
+        file ? [[file, { heading: after_heading, caption, credit }] as const] : [],
       )
     : keyed?.success
       ? Object.entries(keyed.data)
@@ -59,7 +82,9 @@ function readCaptions(text: string, name: string) {
     if (captions.has(key)) throw new Error(name + " has more than one caption for " + file + ".");
     captions.set(key, { ...caption, heading: caption.heading.replace(/^#{1,6}\s+/, "").trim() });
   }
-  return captions;
+  if (new Set(commons.map((item) => item.name)).size !== commons.length)
+    throw new Error(name + " lists the same Commons image more than once.");
+  return { captions, commons };
 }
 
 export function readArticlePackage(bytes: Uint8Array) {
@@ -139,9 +164,9 @@ export function readArticlePackage(bytes: Uint8Array) {
     );
   }
   const captionFile = captionFiles[0]?.[1];
-  const captions = captionFile
+  const { captions, commons } = captionFile
     ? readCaptions(text(captionFile), captionFile)
-    : new Map<string, z.infer<typeof captionSchema>>();
+    : { captions: new Map<string, z.infer<typeof captionSchema>>(), commons: [] };
   for (const name of captions.keys()) {
     if (!names.has(name.toLowerCase()) || !/\.(png|jpe?g|webp)$/i.test(name)) {
       throw new Error("A caption refers to an image missing from the ZIP: " + name);
@@ -169,8 +194,9 @@ export function readArticlePackage(bytes: Uint8Array) {
       credit: caption?.credit ?? "",
     };
   });
-  if (images.length > 12) throw new Error("Include up to 12 illustrations per ZIP.");
-  return { source, retrieval: parsedRetrieval.data, images };
+  if (images.length + commons.length > 12)
+    throw new Error("Include up to 12 illustrations per ZIP.");
+  return { source, retrieval: parsedRetrieval.data, images, commons };
 }
 
 export function packageHeadings(body: string) {

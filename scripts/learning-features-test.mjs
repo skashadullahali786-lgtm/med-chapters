@@ -238,6 +238,61 @@ assert.doesNotMatch(
   /"/,
 );
 
+// 9b. Mixed ZIPs: a cropped image file and a Commons image, each placed under its own heading.
+const mixed = readArticlePackage(
+  pkg([
+    {
+      file: "pinna.png",
+      after_heading: "Pinna landmarks",
+      caption: "My crop",
+      credit: "Own notes",
+    },
+    { commons: "File:Gray786.png", after_heading: "## Start with the map", caption: "" },
+  ]),
+);
+assert.equal(mixed.images.length, 1);
+assert.deepEqual(mixed.commons, [
+  { name: "File:Gray786.png", heading: "Start with the map", caption: "" },
+]);
+const mixedBody = placePackageImages("## Start with the map\n\nA\n\n## Pinna landmarks\n\nB", [
+  { heading: "Pinna landmarks", caption: "My crop", url: media, credit: "Own notes" },
+  {
+    heading: "Start with the map",
+    caption: "Oblique section",
+    url: media,
+    credit: "Henry Vandyke Carter · Public domain · commons.wikimedia.org/wiki/File:Gray786.png",
+  },
+]);
+const placedKinds = parseBlocks(mixedBody).map((block) =>
+  block.kind === "image" ? "image:" + block.caption : block.kind + ":" + block.text,
+);
+assert.deepEqual(placedKinds, [
+  "heading:Start with the map",
+  "paragraph:A",
+  "image:Oblique section",
+  "heading:Pinna landmarks",
+  "paragraph:B",
+  "image:My crop",
+]);
+assert.throws(
+  () => readArticlePackage(pkg([{ file: "pinna.png", commons: "File:X.png", caption: "Both" }])),
+  /file \(or a Wikimedia Commons title\)/,
+);
+assert.throws(
+  () => readArticlePackage(pkg([{ commons: "Gray786.png", caption: "No prefix" }])),
+  /file \(or a Wikimedia Commons title\)/,
+);
+assert.throws(
+  () =>
+    readArticlePackage(
+      pkg([
+        { commons: "File:A.png", caption: "" },
+        { commons: "File:A.png", caption: "" },
+      ]),
+    ),
+  /same Commons image more than once/,
+);
+
 // 10. Wikimedia Commons: only reusable licences, TASL-style credit, trusted image hosts only.
 const { reusableLicence, commonsCredit, commonsImages } = await import("../lib/commons.ts");
 const meta = (code, short, extra = {}) => ({

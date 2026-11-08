@@ -359,7 +359,7 @@ export default function Editorial({ user, articles, reload, notify }: Props) {
             : `${format}: ${visualFormats[format]}`,
         ),
         chapterVisualFocus.trim() && `Visual focus: ${chapterVisualFocus.trim()}`,
-        'Return image visuals as separate PNG or WebP files with a caption, the chapter heading where each belongs and its source and licence ("Original illustration" for your own work). For a ZIP import, add visual_captions.json: an array of {"file", "after_heading", "caption", "credit"} entries, one per image. If you cannot render an image, provide a separate illustration brief for it. Keep the chapter independently importable. Do not insert placeholders, image URLs or separate visual briefs into the chapter output.',
+        'Return image visuals as separate PNG or WebP files with a caption, the chapter heading where each belongs and its source and licence ("Original illustration" for your own work). For a ZIP import, add visual_captions.json: an array with one entry per image, each placed with "after_heading" (the exact ## or ### heading it belongs under) and a "caption". For an image file included in the ZIP (for example one the user cropped from their own notes), give "file" and "credit". For a free Wikimedia Commons image, give "commons" with its exact "File:…" title instead of a file (public domain, CC0, CC BY or CC BY-SA only); the importer downloads it, re-checks the licence and writes the credit. If you cannot render an image, provide a separate illustration brief for it. Keep the chapter independently importable. Do not insert placeholders, image URLs or separate visual briefs into the chapter output.',
       ]
         .filter(Boolean)
         .join("\n")
@@ -436,14 +436,15 @@ export default function Editorial({ user, articles, reload, notify }: Props) {
         const archive = readArticlePackage(new Uint8Array(await file.arrayBuffer()));
         const article = importedArticle(archive.source);
         const headings = packageHeadings(article.body);
-        const placements = archive.images.map(
+        const visuals = [...archive.images, ...archive.commons];
+        const placements = visuals.map(
           (image) => packageImageHeading(headings, image.heading)?.title ?? "",
         );
         setPackagePreview({
           article,
           headings: [...new Set(headings.map((heading) => heading.title))],
           placements,
-          unmatched: archive.images.map((image, index) =>
+          unmatched: visuals.map((image, index) =>
             image.heading && !placements[index] ? image.heading : "",
           ),
         });
@@ -466,11 +467,13 @@ export default function Editorial({ user, articles, reload, notify }: Props) {
       if (new TextEncoder().encode(rawImport).length > 100000)
         throw new Error("Maximum import size: 100 KB.");
       const article = importedArticle(rawImport);
-      if (articlePackage?.images.length) {
-        if (!packageRights || !user)
+      if (articlePackage && (articlePackage.images.length || articlePackage.commons.length)) {
+        if (articlePackage.images.length && (!packageRights || !user))
           throw new Error("Confirm permission to use these illustrations.");
+        if (!user) throw new Error("Sign in to import illustrations.");
         const { placePackageImages } = await import("@/lib/article-package");
-        const images = [];
+        const images: Array<{ heading: string; caption: string; url: string; credit?: string }> =
+          [];
         for (const image of articlePackage.images) {
           let url = uploadedPackageImages.current.get(image.name);
           if (!url) {
@@ -488,6 +491,27 @@ export default function Editorial({ user, articles, reload, notify }: Props) {
             ...image,
             heading: packagePreview?.placements[images.length] ?? image.heading,
             url,
+          });
+        }
+        // Commons images named by the AI: the server re-checks the licence and supplies the credit.
+        for (const visual of articlePackage.commons) {
+          const cached = uploadedPackageImages.current.get(visual.name);
+          const imported = cached
+            ? (JSON.parse(cached) as { url: string; credit: string; caption: string })
+            : await request<{ url: string; credit: string; caption: string }>("/api/commons", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ title: visual.name }),
+              }).catch((failure) => {
+                throw new Error(visual.name + ": " + message(failure));
+              });
+          uploadedPackageImages.current.set(visual.name, JSON.stringify(imported));
+          images.push({
+            heading: packagePreview?.placements[images.length] ?? visual.heading,
+            caption:
+              visual.caption || imported.caption || visual.name.replace(/^File:|\.[a-z]+$/gi, ""),
+            url: imported.url,
+            credit: imported.credit,
           });
         }
         article.body = placePackageImages(article.body, images);
@@ -1223,11 +1247,14 @@ export default function Editorial({ user, articles, reload, notify }: Props) {
                 {packagePreview.article.references.length} references ·{" "}
                 {articlePackage.retrieval.length} source records
               </p>
-              {articlePackage.images.map((image, index) => (
-                <label key={image.name}>
-                  {image.name}
+              {[
+                ...articlePackage.images.map((image) => image.name),
+                ...articlePackage.commons.map((image) => image.name + " · Wikimedia Commons"),
+              ].map((name, index) => (
+                <label key={name}>
+                  {name}
                   <select
-                    aria-label={"Placement for " + image.name}
+                    aria-label={"Placement for " + name}
                     disabled={importBusy}
                     value={packagePreview.placements[index]}
                     onChange={(event) => {
