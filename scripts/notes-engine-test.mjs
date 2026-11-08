@@ -9,6 +9,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 const root = new URL("../", import.meta.url);
 registerHooks({
   resolve(specifier, context, next) {
+    // Next's CommonJS entry points need their file extension under plain Node ESM.
+    if (specifier === "next/link") return next("next/link.js", context);
     let candidate;
     if (specifier.startsWith("@/")) candidate = new URL(specifier.slice(2), root);
     else if (

@@ -28,6 +28,23 @@ Original visuals are written as editable text in the Markdown body and drawn by 
 
 Every fact in a visual must also appear in that section's bullets. Branching algorithms, anatomy, histology and imaging still use separately supplied original or licensed images.
 
+### Labelled diagrams and image credits
+
+- A ```` ```diagram ```` block holds an uploaded original or licensed image and numbered labels: `image: /api/media?id=…`, `caption: …`, `credit: …`, then one `x, y | Label` line per label (x and y are percentages). Editors upload the image and click it to place labels (Blocks or Document view → More blocks → Labelled diagram). Readers can study the labels or use **Test me**, which hides them and asks for each structure in turn (image occlusion with a first-try score).
+- Ordinary images carry their source and licence in the Markdown title: `![Caption](/api/media?id=… "Original illustration")`. The editors have a **Source and licence** field. Review advises when a credit is missing or when a diagram has fewer than two labels.
+
+### Clinical cases
+
+A ```` ```case ```` block contains a short invented scenario, then steps. Each step is a `? question` line followed by an `= answer` line, and answers may continue on following lines. Readers reveal one step at a time. MCQs may also share a scenario in an optional `case` field; repeat the identical text across 2–3 questions to make a linked set, and the practice tile shows it above each question ("Same case, continued").
+
+### Connections between chapters
+
+Link to another topic inside notes with `[[topic-slug]]` or `[[topic-slug|label]]`. Only published topics become links; others show as plain text until published. The optional `prerequisites` field (Article details → Builds on) lists topics to study first. Each topic then shows **Builds on** under its title, and **Leads to** / **Mentioned in** at the end, worked out automatically from other topics' prerequisites and links. The prompt builder gives the AI the list of existing slugs and forbids invented ones.
+
+### Quick-revision sheet
+
+The reader's revision-sheet button shows a one-page sheet assembled from the topic itself, without new text or summaries: each section's bold takeaway line, the Key Concept, Pearl, Clinical, Trap and Mnemonic boxes, tables, trees, flowcharts and labelled diagrams, then Rapid Recall and the question takeaways. **Print or save PDF** prints it without the site navigation.
+
 ### Callouts
 
 `> [!KEY]` (Key Concept, once in the Overview), `> [!PEARL]`, `> [!CLINICAL]`, `> [!TRAP]`, `> [!MNEMONIC]` (original memory aids only) and `> [!DETAIL]` (optional supplementary explanation).

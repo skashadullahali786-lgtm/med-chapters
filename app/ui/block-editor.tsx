@@ -23,6 +23,7 @@ import {
 import { request, message } from "@/lib/client";
 import type { Article } from "@/lib/content";
 import DocumentEditor, { type DocumentEditorHandle } from "./document-editor";
+import DiagramEditor from "./diagram-editor";
 
 type Props = {
   value: string;
@@ -88,7 +89,11 @@ export default function BlockEditor({
           ? "Step 1\nStep 2"
           : kind === "tree"
             ? "Main concept\n  Type 1\n    Feature\n  Type 2"
-            : "");
+            : kind === "diagram"
+              ? "image: \ncaption: "
+              : kind === "case"
+                ? "A short patient scenario with the key history, examination and results.\n\n? What is the most likely diagnosis?\n= Answer with reasoning [1]\n\n? What is the next step?\n= Answer with reasoning"
+                : "");
     const id = crypto.randomUUID();
     const active = currentBlocks.current.findIndex((block) => block.id === focused.current?.id);
     const at = active < 0 ? currentBlocks.current.length : active + 1;
@@ -124,7 +129,7 @@ export default function BlockEditor({
     }
     const target = focused.current;
     const block = currentBlocks.current.find((item) => item.id === target?.id);
-    if (!target || !block || ["table", "image", "flow", "tree"].includes(block.kind)) {
+    if (!target || !block || ["table", "image", "flow", "tree", "diagram"].includes(block.kind)) {
       add("paragraph", "****");
       return;
     }
@@ -155,7 +160,7 @@ export default function BlockEditor({
     if (documentView && !source && documentApi.current?.cite(number)) return;
     const target = focused.current;
     const block = blocks.find((item) => item.id === target?.id);
-    if (block && target && !["table", "image", "flow", "tree"].includes(block.kind)) {
+    if (block && target && !["table", "image", "flow", "tree", "diagram"].includes(block.kind)) {
       update(block.id, {
         text: block.text.slice(0, target.start) + `[${number}]` + block.text.slice(target.end),
       });
@@ -166,21 +171,36 @@ export default function BlockEditor({
       else commit([...blocks, { id: crypto.randomUUID(), kind: "paragraph", text: `[${number}]` }]);
     }
   }
-  async function upload(id: string, file: File | undefined) {
-    if (!file) return;
-    setUploading(id);
+  async function uploadMedia(file: File): Promise<string | undefined> {
     try {
       const form = new FormData();
       form.set("file", file);
       form.set("original", "true");
       const result = await request<{ url: string }>("/api/media", { method: "POST", body: form });
-      update(id, { source: result.url });
+      return result.url;
     } catch (error) {
       notify(message(error));
+      return undefined;
+    }
+  }
+  async function upload(id: string, file: File | undefined) {
+    if (!file) return;
+    setUploading(id);
+    try {
+      const url = await uploadMedia(file);
+      if (url) update(id, { source: url });
     } finally {
       setUploading("");
     }
   }
+  const diagramEditor = (block: Block) => (
+    <DiagramEditor
+      text={block.text}
+      disabled={disabled}
+      onChange={(text) => update(block.id, { text })}
+      upload={uploadMedia}
+    />
+  );
   return (
     <div className="block-editor" ref={editorRef}>
       <div className="block-toolbar editor-command-bar">
@@ -278,44 +298,56 @@ export default function BlockEditor({
             onActive={(id) => {
               if (focused.current?.id !== id) focused.current = { id, start: 0, end: 0 };
             }}
-            media={(block) => (
-              <figure className="document-photo">
-                {safeImage(block.source) && (
-                  <img src={block.source} alt={block.caption || "Illustration"} />
-                )}
-                {block.caption && <figcaption>{block.caption}</figcaption>}
-                <details open={!safeImage(block.source)}>
-                  <summary>{safeImage(block.source) ? "Edit photo" : "Add photo"}</summary>
-                  <label>
-                    Caption
-                    <input
-                      value={block.caption || ""}
-                      onChange={(event) => update(block.id, { caption: event.target.value })}
-                    />
-                  </label>
-                  <label className="checkbox-label">
-                    <input
-                      type="checkbox"
-                      checked={!!permissions[block.id]}
-                      onChange={(event) =>
-                        setPermissions({ ...permissions, [block.id]: event.target.checked })
-                      }
-                    />
-                    Original or licensed illustration
-                  </label>
-                  <label>
-                    Article image
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      disabled={disabled || !permissions[block.id] || uploading === block.id}
-                      onChange={(event) => void upload(block.id, event.target.files?.[0])}
-                    />
-                  </label>
-                  {uploading === block.id && <p role="status">Uploading…</p>}
-                </details>
-              </figure>
-            )}
+            media={(block) =>
+              block.kind === "diagram" ? (
+                <figure className="document-photo">{diagramEditor(block)}</figure>
+              ) : (
+                <figure className="document-photo">
+                  {safeImage(block.source) && (
+                    <img src={block.source} alt={block.caption || "Illustration"} />
+                  )}
+                  {block.caption && <figcaption>{block.caption}</figcaption>}
+                  <details open={!safeImage(block.source)}>
+                    <summary>{safeImage(block.source) ? "Edit photo" : "Add photo"}</summary>
+                    <label>
+                      Caption
+                      <input
+                        value={block.caption || ""}
+                        onChange={(event) => update(block.id, { caption: event.target.value })}
+                      />
+                    </label>
+                    <label>
+                      Source and licence
+                      <input
+                        value={block.credit || ""}
+                        placeholder="e.g. Original illustration"
+                        onChange={(event) => update(block.id, { credit: event.target.value })}
+                      />
+                    </label>
+                    <label className="checkbox-label">
+                      <input
+                        type="checkbox"
+                        checked={!!permissions[block.id]}
+                        onChange={(event) =>
+                          setPermissions({ ...permissions, [block.id]: event.target.checked })
+                        }
+                      />
+                      Original or licensed illustration
+                    </label>
+                    <label>
+                      Article image
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        disabled={disabled || !permissions[block.id] || uploading === block.id}
+                        onChange={(event) => void upload(block.id, event.target.files?.[0])}
+                      />
+                    </label>
+                    {uploading === block.id && <p role="status">Uploading…</p>}
+                  </details>
+                </figure>
+              )
+            }
           />
           <details className="structured-fields">
             <summary>More blocks</summary>
@@ -325,6 +357,8 @@ export default function BlockEditor({
                   "ordered",
                   "flow",
                   "tree",
+                  "diagram",
+                  "case",
                   "key",
                   "pearl",
                   "clinical",
@@ -469,6 +503,8 @@ export default function BlockEditor({
                     </button>
                   </div>
                 </div>
+              ) : block.kind === "diagram" ? (
+                diagramEditor(block)
               ) : block.kind === "image" ? (
                 <div className="image-block">
                   {safeImage(block.source) && <img src={block.source} alt={block.caption || ""} />}
@@ -477,6 +513,14 @@ export default function BlockEditor({
                     <input
                       value={block.caption || ""}
                       onChange={(event) => update(block.id, { caption: event.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Source and licence
+                    <input
+                      value={block.credit || ""}
+                      placeholder="e.g. Original illustration"
+                      onChange={(event) => update(block.id, { credit: event.target.value })}
                     />
                   </label>
                   <label className="checkbox-label">
@@ -592,6 +636,8 @@ export default function BlockEditor({
                   "ordered",
                   "flow",
                   "tree",
+                  "diagram",
+                  "case",
                   "key",
                   "pearl",
                   "clinical",

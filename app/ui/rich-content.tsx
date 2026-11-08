@@ -1,6 +1,15 @@
 "use client";
 
-import { Fragment, useState, type MouseEvent, type ReactNode } from "react";
+import {
+  createContext,
+  Fragment,
+  useContext,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+import Link from "next/link";
+import { ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import {
   parseBlocks,
   nestedListItems,
@@ -13,6 +22,8 @@ import {
 } from "@/lib/blocks";
 
 import NoteImage from "./note-image";
+import LabelledDiagram from "./labelled-diagram";
+import { parseCase } from "@/lib/clinical-case";
 import { noteSections } from "@/lib/note-sections";
 
 type Props = {
@@ -22,6 +33,8 @@ type Props = {
   references: number;
   onCite?: (event: MouseEvent<HTMLAnchorElement>, id: string) => void;
   afterBlock?: (block: Block, index: number, blocks: Block[]) => ReactNode;
+  /** Extra controls shown in the same compact row as "Collapse sections". */
+  tools?: ReactNode;
 };
 /** Tree lines may be plain or bulleted; two spaces of indentation make a child. */
 export function treeItems(text: string): ListItem[] {
@@ -43,6 +56,27 @@ function renderTree(items: ListItem[], inline: (text: string) => ReactNode, dept
   );
 }
 
+/** Published topic titles by slug, for [[slug]] links. Absent in contexts without a library. */
+export const TopicTitles = createContext<ReadonlyMap<string, string> | null>(null);
+
+const humanize = (slug: string) => slug.replace(/-/g, " ");
+
+function TopicLink({ slug, label }: { slug: string; label?: string }) {
+  const titles = useContext(TopicTitles);
+  const title = titles?.get(slug);
+  if (!title)
+    return (
+      <span className="topic-link-pending" title="This topic is not published yet">
+        {label || humanize(slug)}
+      </span>
+    );
+  return (
+    <Link className="topic-link" href={"/topic/" + slug}>
+      {label || title}
+    </Link>
+  );
+}
+
 export function Inline({
   text,
   references,
@@ -54,50 +88,56 @@ export function Inline({
 }) {
   return (
     <>
-      {text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\)|\[\d+\])/g).map((part, index) => {
-        const citation = /^\[(\d+)\]$/.exec(part);
-        if (citation) {
-          const n = Number(citation[1]);
-          return n > 0 && n <= references ? (
-            <a
-              className="inline-citation"
-              key={index}
-              href={"#reference-" + n}
-              aria-label={"Reference " + n}
-              onClick={(event) => onCite?.(event, "reference-" + n)}
-            >
-              {part}
-            </a>
-          ) : (
-            part
-          );
-        }
-        const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
-        if (link && safeLink(link[2]))
-          return (
-            <a
-              key={index}
-              href={link[2]}
-              target={link[2].startsWith("https:") ? "_blank" : undefined}
-              rel="noopener noreferrer"
-            >
-              {link[1]}
-            </a>
-          );
-        if (part.startsWith("**") && part.endsWith("**"))
-          return (
-            <strong key={index}>
-              {<Inline text={part.slice(2, -2)} references={references} onCite={onCite} />}
-            </strong>
-          );
-        if (part.startsWith("*") && part.endsWith("*"))
-          return (
-            <em key={index}>
-              {<Inline text={part.slice(1, -1)} references={references} onCite={onCite} />}
-            </em>
-          );
-        return part;
-      })}
+      {text
+        .split(
+          /(\[\[[a-z0-9-]+(?:\|[^\]\n]{1,80})?\]\]|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\)|\[\d+\])/g,
+        )
+        .map((part, index) => {
+          const topic = /^\[\[([a-z0-9]+(?:-[a-z0-9]+)*)(?:\|([^\]\n]+))?\]\]$/.exec(part);
+          if (topic) return <TopicLink key={index} slug={topic[1]} label={topic[2]?.trim()} />;
+          const citation = /^\[(\d+)\]$/.exec(part);
+          if (citation) {
+            const n = Number(citation[1]);
+            return n > 0 && n <= references ? (
+              <a
+                className="inline-citation"
+                key={index}
+                href={"#reference-" + n}
+                aria-label={"Reference " + n}
+                onClick={(event) => onCite?.(event, "reference-" + n)}
+              >
+                {part}
+              </a>
+            ) : (
+              part
+            );
+          }
+          const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
+          if (link && safeLink(link[2]))
+            return (
+              <a
+                key={index}
+                href={link[2]}
+                target={link[2].startsWith("https:") ? "_blank" : undefined}
+                rel="noopener noreferrer"
+              >
+                {link[1]}
+              </a>
+            );
+          if (part.startsWith("**") && part.endsWith("**"))
+            return (
+              <strong key={index}>
+                {<Inline text={part.slice(2, -2)} references={references} onCite={onCite} />}
+              </strong>
+            );
+          if (part.startsWith("*") && part.endsWith("*"))
+            return (
+              <em key={index}>
+                {<Inline text={part.slice(1, -1)} references={references} onCite={onCite} />}
+              </em>
+            );
+          return part;
+        })}
     </>
   );
 }
@@ -122,6 +162,7 @@ export default function RichContent({
   afterBlock,
   collapsible = false,
   explanation = "high-yield",
+  tools,
 }: Props) {
   const blocks = parseBlocks(body);
   const [closed, setClosed] = useState<string[]>([]);
@@ -174,7 +215,11 @@ export default function RichContent({
       );
     } else if (block.kind === "image")
       content = safeImage(block.source) ? (
-        <NoteImage source={block.source!} caption={block.caption || "Medical illustration"} />
+        <NoteImage
+          source={block.source!}
+          caption={block.caption || "Medical illustration"}
+          credit={block.credit}
+        />
       ) : (
         <p>{block.caption || "Image unavailable"}</p>
       );
@@ -195,7 +240,41 @@ export default function RichContent({
             {contents}
           </aside>
         );
-    } else if (block.kind === "tree")
+    } else if (block.kind === "case") {
+      const clinical = parseCase(block.text);
+      content = (
+        <section className="clinical-case" aria-label="Clinical case">
+          <strong className="clinical-case-label">Clinical case</strong>
+          {clinical.scenario
+            .split(/\n{2,}/)
+            .filter(Boolean)
+            .map((paragraph, i) => (
+              <p key={i}>{inline(paragraph)}</p>
+            ))}
+          {clinical.steps.length > 0 && (
+            <ol className="clinical-case-steps">
+              {clinical.steps.map((step, i) => (
+                <li key={i}>
+                  <details>
+                    <summary>
+                      <span className="clinical-case-question">{inline(step.question)}</span>
+                      <span className="clinical-case-reveal">Reveal</span>
+                    </summary>
+                    <div className="clinical-case-answer">
+                      {step.answer
+                        ? step.answer.split("\n").map((line, j) => <p key={j}>{inline(line)}</p>)
+                        : "No answer provided."}
+                    </div>
+                  </details>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      );
+    } else if (block.kind === "diagram")
+      content = <LabelledDiagram text={block.text} inline={inline} />;
+    else if (block.kind === "tree")
       content = (
         <div className="concept-tree" role="figure" aria-label="Classification tree">
           {renderTree(treeItems(block.text), inline)}
@@ -227,20 +306,30 @@ export default function RichContent({
     .every((section) => closed.includes(section.heading!.id));
   return (
     <div className="article-body compact_high_yield">
-      {sections.some((section) => section.heading) && (
+      {(tools || sections.some((section) => section.heading)) && (
         <div className="note-section-tools">
-          <button
-            className="text-button"
-            onClick={() =>
-              setClosed(
-                allClosed
-                  ? []
-                  : sections.flatMap((section) => (section.heading ? [section.heading.id] : [])),
-              )
-            }
-          >
-            {allClosed ? "Expand sections" : "Collapse sections"}
-          </button>
+          {tools}
+          {sections.some((section) => section.heading) && (
+            <button
+              className="text-button collapse-all"
+              aria-label={allClosed ? "Expand all sections" : "Collapse all sections"}
+              title={allClosed ? "Expand all sections" : "Collapse all sections"}
+              onClick={() =>
+                setClosed(
+                  allClosed
+                    ? []
+                    : sections.flatMap((section) => (section.heading ? [section.heading.id] : [])),
+                )
+              }
+            >
+              {allClosed ? (
+                <ChevronsUpDown size={15} aria-hidden="true" />
+              ) : (
+                <ChevronsDownUp size={15} aria-hidden="true" />
+              )}
+              <span className="collapse-label">{allClosed ? "Expand all" : "Collapse all"}</span>
+            </button>
+          )}
         </div>
       )}
       {sections.map((section, position) =>

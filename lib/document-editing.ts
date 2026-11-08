@@ -44,7 +44,10 @@ export function editableBlockHtml(block: Block): string {
     return parseBlocks(block.text)
       .map((item) => {
         if (item.kind === "heading") return `<h3>${editableInlineHtml(item.text)}</h3>`;
-        if (["table", "image", "flow", "tree"].includes(item.kind) || isCallout(item.kind))
+        if (
+          ["table", "image", "flow", "tree", "diagram", "case"].includes(item.kind) ||
+          isCallout(item.kind)
+        )
           return "<div>" + escape(serializeBlocks([item])).replace(/\n/g, "<br>") + "</div>";
         return editableBlockHtml(item);
       })

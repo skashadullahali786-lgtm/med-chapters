@@ -11,17 +11,19 @@ const calloutStart = /^>\s*\[!(PEARL|CLINICAL|TRAP|DETAIL|KEY|MNEMONIC)\]\s*$/i;
 
 /** Native, editable original visuals written as fenced text in the Markdown body. */
 export const visualKinds = ["flow", "tree"] as const;
-export const visualLabels = { flow: "Flowchart", tree: "Classification tree" } as const;
+export const visualLabels = {
+  flow: "Flowchart",
+  tree: "Classification tree",
+  diagram: "Labelled diagram",
+  case: "Clinical case",
+} as const;
+
+/** Fenced blocks with structured text: labelled diagrams and stepwise clinical cases. */
+export const fencedKinds = ["flow", "tree", "diagram", "case"] as const;
+export type FencedKind = (typeof fencedKinds)[number];
 
 export type BlockKind =
-  | "paragraph"
-  | "heading"
-  | "list"
-  | "ordered"
-  | "table"
-  | "image"
-  | (typeof visualKinds)[number]
-  | CalloutKind;
+  "paragraph" | "heading" | "list" | "ordered" | "table" | "image" | FencedKind | CalloutKind;
 export type Block = {
   id: string;
   kind: BlockKind;
@@ -29,6 +31,8 @@ export type Block = {
   level?: number;
   source?: string;
   caption?: string;
+  /** Image source and licence, e.g. "Original illustration" or "Wikimedia Commons · CC BY 4.0". */
+  credit?: string;
   anchor?: string;
 };
 export function parseBlocks(body: string): Block[] {
@@ -44,7 +48,7 @@ export function parseBlocks(body: string): Block[] {
     const id = "block-" + blocks.length;
     const anchor = "section-" + visible;
     const heading = /^(#{1,3})\s+(.+)$/.exec(line);
-    const image = /^!\[([^\]]*)\]\(([^)]*)\)$/.exec(line.trim());
+    const image = /^!\[([^\]]*)\]\((\S*?)(?:\s+"([^"]*)")?\)$/.exec(line.trim());
     if (heading) {
       blocks.push({ id, kind: "heading", text: heading[2], level: heading[1].length, anchor });
       i++;
@@ -52,7 +56,14 @@ export function parseBlocks(body: string): Block[] {
       continue;
     }
     if (image) {
-      blocks.push({ id, kind: "image", text: "", source: image[2], caption: image[1] });
+      blocks.push({
+        id,
+        kind: "image",
+        text: "",
+        source: image[2],
+        caption: image[1],
+        ...(image[3]?.trim() ? { credit: image[3].trim() } : {}),
+      });
       i++;
       visible++;
       continue;
@@ -70,14 +81,19 @@ export function parseBlocks(body: string): Block[] {
       blocks.push({ id, kind: callout[1].toLowerCase() as CalloutKind, text: content.join("\n") });
       continue;
     }
-    const visual = /^```(flow|tree)/.exec(line);
+    const visual = /^```(flow|tree|diagram|case)/.exec(line);
     if (visual) {
+      const kind = visual[1] as FencedKind;
       const steps: string[] = [];
       i++;
       visible++;
       while (i < lines.length && !/^```/.test(lines[i])) {
-        // Trees keep their two-space indentation; flow steps are flat.
-        if (lines[i].trim()) steps.push(visual[1] === "tree" ? lines[i].trimEnd() : lines[i]);
+        // Trees keep indentation; cases keep blank lines between steps; flow steps are flat.
+        if (kind === "case") steps.push(lines[i].trimEnd());
+        else if (lines[i].trim())
+          steps.push(
+            kind === "tree" ? lines[i].trimEnd() : kind === "diagram" ? lines[i].trim() : lines[i],
+          );
         i++;
         visible++;
       }
@@ -85,7 +101,9 @@ export function parseBlocks(body: string): Block[] {
         i++;
         visible++;
       }
-      blocks.push({ id, kind: visual[1] as "flow" | "tree", text: steps.join("\n") });
+      while (steps.length && !steps[0].trim()) steps.shift();
+      while (steps.length && !steps.at(-1)!.trim()) steps.pop();
+      blocks.push({ id, kind, text: steps.join("\n") });
       continue;
     }
     if (line.trim().startsWith("|")) {
@@ -141,7 +159,7 @@ export function parseBlocks(body: string): Block[] {
     while (
       i < lines.length &&
       lines[i].trim() &&
-      !/^(#{1,3}\s|\s*[-*+]\s|\s*\d+\.\s|\||!\[|```(?:flow|tree))/.test(lines[i]) &&
+      !/^(#{1,3}\s|\s*[-*+]\s|\s*\d+\.\s|\||!\[|```(?:flow|tree|diagram|case))/.test(lines[i]) &&
       !calloutStart.test(lines[i])
     ) {
       text.push(lines[i]);
@@ -191,9 +209,11 @@ export function serializeBlocks(blocks: Block[]) {
           ...rows.slice(1).map(format),
         ].join("\n");
       }
-      if (block.kind === "image")
-        return `![${(block.caption || "").replace(/[\]\n]/g, "")}](${block.source || ""})`;
-      if (block.kind === "flow" || block.kind === "tree")
+      if (block.kind === "image") {
+        const credit = (block.credit || "").replace(/["\n]/g, "").trim();
+        return `![${(block.caption || "").replace(/[\]\n]/g, "")}](${block.source || ""}${credit ? ` "${credit}"` : ""})`;
+      }
+      if ((fencedKinds as readonly string[]).includes(block.kind))
         return "```" + block.kind + "\n" + block.text + "\n```";
       return block.text;
     })

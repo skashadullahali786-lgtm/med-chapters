@@ -27,6 +27,13 @@ export default function QuestionEditor({
             {index + 1}. {question.question || "New question"}
           </summary>
           <label>
+            Shared case (optional; repeat the same text for a linked set)
+            <textarea
+              value={question.case ?? ""}
+              onChange={(event) => change(index, { case: event.target.value || undefined })}
+            />
+          </label>
+          <label>
             Question
             <textarea
               value={question.question}

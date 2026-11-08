@@ -45,6 +45,16 @@ export const articleSchema = z.object({
   system: z.string().min(1).max(100),
   topic: z.string().min(1).max(100),
   subtopic: z.string().max(100).default(""),
+  /** Slugs of topics a reader should know first ("Builds on"). Optional; v1 imports omit it. */
+  prerequisites: z
+    .array(
+      z
+        .string()
+        .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+        .max(120),
+    )
+    .max(8)
+    .optional(),
   summary: z.string().min(10).max(500),
   body: z.string().min(30).max(50000),
   pearls: z.array(z.string().max(600)).max(12),
@@ -65,6 +75,8 @@ export const articleSchema = z.object({
   mcqs: z
     .array(
       z.object({
+        /** Optional shared patient scenario; consecutive questions may reuse the same case. */
+        case: z.string().trim().max(1500).optional(),
         question: z.string().min(10).max(1500),
         options: z.array(z.string().min(1).max(500)).length(4),
         answer: z.number().int().min(0).max(3),

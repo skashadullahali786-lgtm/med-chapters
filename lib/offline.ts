@@ -1,5 +1,7 @@
 import { brandName, brandTagline } from "./brand";
 import type { Article } from "./content";
+import { parseDiagram } from "./diagram";
+import { parseCase } from "./clinical-case";
 import {
   parseBlocks,
   nestedListItems,
@@ -25,8 +27,13 @@ export function offlineDocument(
   const h = escapeHtml;
   function inline(text: string): string {
     return text
-      .split(/(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\)|\[\d+\])/g)
+      .split(
+        /(\[\[[a-z0-9-]+(?:\|[^\]\n]{1,80})?\]\]|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\)|\[\d+\])/g,
+      )
       .map((part) => {
+        // Offline files cannot follow site links; show the topic label as text.
+        const topic = /^\[\[([a-z0-9-]+)(?:\|([^\]\n]+))?\]\]$/.exec(part);
+        if (topic) return `<em>${h(topic[2]?.trim() || topic[1].replace(/-/g, " "))}</em>`;
         const citation = /^\[(\d+)\]$/.exec(part);
         if (citation && Number(citation[1]) > 0 && Number(citation[1]) <= article.references.length)
           return `<a href="#reference-${Number(citation[1])}">${h(part)}</a>`;
@@ -69,6 +76,37 @@ export function offlineDocument(
       return list(nestedListItems(block.text), block.kind === "list" ? "ul" : "ol");
     if (isCallout(block.kind))
       return `<aside><strong>${calloutLabels[block.kind]}</strong>${parseBlocks(block.text).map(renderBlock).join("")}</aside>`;
+    if (block.kind === "diagram") {
+      const labelled = parseDiagram(block.text);
+      const data = images[labelled.image] || "";
+      const markers = labelled.points
+        .map(
+          (point, index) =>
+            `<span class="mk" style="left:${point.x}%;top:${point.y}%">${index + 1}</span>`,
+        )
+        .join("");
+      const legend = labelled.points.map((point) => `<li>${inline(point.label)}</li>`).join("");
+      const picture = /^data:image\/(png|jpeg|webp)[;,]/.test(data)
+        ? `<div class="lbl"><img src="${h(data)}" alt="${h(labelled.caption || "Labelled diagram")}">${markers}</div>`
+        : `<p>${h(labelled.caption || "Labelled diagram")}: image unavailable</p>`;
+      return `<figure>${picture}<figcaption>${h(labelled.caption)}${labelled.credit ? ` · ${h(labelled.credit)}` : ""}</figcaption><ol>${legend}</ol></figure>`;
+    }
+    if (block.kind === "case") {
+      const clinical = parseCase(block.text);
+      return `<section class="case"><strong>Clinical case</strong>${clinical.scenario
+        .split(/\n{2,}/)
+        .filter(Boolean)
+        .map((paragraph) => `<p>${inline(paragraph)}</p>`)
+        .join("")}<ol>${clinical.steps
+        .map(
+          (step) =>
+            `<li><details><summary>${inline(step.question)}</summary>${step.answer
+              .split("\n")
+              .map((line) => `<p>${inline(line)}</p>`)
+              .join("")}</details></li>`,
+        )
+        .join("")}</ol></section>`;
+    }
     if (block.kind === "tree")
       return `<div class="tree">${list(nestedListItems(block.text.replace(/^(\s*)[-*+]\s+/gm, "$1")), "ul")}</div>`;
     if (block.kind === "flow")
@@ -78,8 +116,10 @@ export function offlineDocument(
         .join("")}</ol>`;
     if (block.kind === "image")
       return (
-        image(images[block.source || ""] || "", block.caption || "Illustration") ||
-        `<p>${h(block.caption || "Image unavailable")}</p>`
+        image(
+          images[block.source || ""] || "",
+          [block.caption || "Illustration", block.credit].filter(Boolean).join(" · "),
+        ) || `<p>${h(block.caption || "Image unavailable")}</p>`
       );
     return `<p>${inline(block.text)}</p>`;
   }
@@ -92,14 +132,18 @@ export function offlineDocument(
         `<li id="reference-${index + 1}">${/^https:\/\//.test(item.url) ? `<a href="${h(item.url)}">${h(item.title)}</a>` : h(item.title)}</li>`,
     )
     .join("");
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${h(article.title)} · ${h(brandName)}</title><style>html{color-scheme:light dark}body{margin:0;font:17px/1.75 system-ui,sans-serif}main{max-width:900px;margin:auto;padding:30px 24px 60px}h1,h2{line-height:1.25}a{color:inherit;text-underline-offset:4px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #8886;padding:8px;text-align:left}figure{margin:24px 0}img{display:block;max-width:100%;height:auto;max-height:65vh}figcaption,small{font-size:.85em}li{margin:4px 0}aside{margin:12px 0;padding:8px 12px;border-inline-start:3px solid #5a8470}aside p{margin:4px 0;white-space:pre-line}.tree{margin:16px 0;padding:10px 14px;border:1px solid #8886;border-radius:8px}.tree ul{list-style:none;margin:0;padding-inline-start:16px;border-inline-start:1px solid #8886}.tree>ul{border:0;padding:0}</style><main><small>${h(brandName)} · ${h(article.subject)} / ${h(article.system)}${article.status === "sample" ? " · Sample · unreviewed" : ""}</small><h1>${h(article.title)}</h1><small>${h(brandTagline)}</small><p>${h(article.summary)}</p>${image(diagram, "Pinna · schematic, not to scale")}${body}${recallAfter < 0 ? recall : ""}${references ? `<h2>References</h2><ol>${references}</ol>` : ""}</main></html>`;
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${h(article.title)} · ${h(brandName)}</title><style>html{color-scheme:light dark}body{margin:0;font:17px/1.75 system-ui,sans-serif}main{max-width:900px;margin:auto;padding:30px 24px 60px}h1,h2{line-height:1.25}a{color:inherit;text-underline-offset:4px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #8886;padding:8px;text-align:left}figure{margin:24px 0}img{display:block;max-width:100%;height:auto;max-height:65vh}figcaption,small{font-size:.85em}li{margin:4px 0}aside{margin:12px 0;padding:8px 12px;border-inline-start:3px solid #5a8470}aside p{margin:4px 0;white-space:pre-line}.tree{margin:16px 0;padding:10px 14px;border:1px solid #8886;border-radius:8px}.tree ul{list-style:none;margin:0;padding-inline-start:16px;border-inline-start:1px solid #8886}.tree>ul{border:0;padding:0}.lbl{position:relative;display:inline-block}.mk{position:absolute;transform:translate(-50%,-50%);min-width:22px;height:22px;border-radius:11px;background:#1f4d38;color:#fff;font:600 12px/22px system-ui;text-align:center}.case{margin:16px 0;padding:10px 14px;border:1px solid #8886;border-radius:8px}summary{cursor:pointer;font-weight:600}</style><main><small>${h(brandName)} · ${h(article.subject)} / ${h(article.system)}${article.status === "sample" ? " · Sample · unreviewed" : ""}</small><h1>${h(article.title)}</h1><small>${h(brandTagline)}</small><p>${h(article.summary)}</p>${image(diagram, "Pinna · schematic, not to scale")}${body}${recallAfter < 0 ? recall : ""}${references ? `<h2>References</h2><ol>${references}</ol>` : ""}</main></html>`;
 }
 export async function downloadNotes(article: Article, svg?: SVGSVGElement | null) {
   const images: Record<string, string> = {};
   const sources = [
     ...new Set(
       parseBlocks(article.body).flatMap((block) =>
-        block.kind === "image" && safeImage(block.source) ? [block.source!] : [],
+        block.kind === "image" && safeImage(block.source)
+          ? [block.source!]
+          : block.kind === "diagram" && safeImage(parseDiagram(block.text).image)
+            ? [parseDiagram(block.text).image]
+            : [],
       ),
     ),
   ];

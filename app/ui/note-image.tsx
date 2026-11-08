@@ -3,7 +3,15 @@
 import { useId, useRef, useState } from "react";
 import { Maximize2, X, ZoomIn, ZoomOut } from "lucide-react";
 
-export default function NoteImage({ source, caption }: { source: string; caption: string }) {
+export default function NoteImage({
+  source,
+  caption,
+  credit,
+}: {
+  source: string;
+  caption: string;
+  credit?: string;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const [zoom, setZoom] = useState(1);
@@ -20,7 +28,10 @@ export default function NoteImage({ source, caption }: { source: string; caption
         <img src={source} alt={caption} loading="lazy" />
         <Maximize2 size={18} aria-hidden="true" />
       </button>
-      <figcaption>{caption}</figcaption>
+      <figcaption>
+        {caption}
+        {credit && <span className="image-credit">{credit}</span>}
+      </figcaption>
       <dialog
         className="note-image-dialog"
         ref={dialog}

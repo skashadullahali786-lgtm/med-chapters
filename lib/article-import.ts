@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { articleSchema, type Article } from "./content";
-import { parseBlocks } from "./blocks";
+import { parseBlocks, safeImage } from "./blocks";
+import { parseDiagram } from "./diagram";
 import type { ArticleEvidence } from "./article-evidence";
 import { topicStructure } from "./note-format";
 import { blueprints, detectTopicType } from "./topic-blueprints";
@@ -298,6 +299,7 @@ export function articleReviewFindings(article: Article): NoteFinding[] {
         "table",
         "flow",
         "tree",
+        "case",
         "key",
         "clinical",
         "trap",
@@ -315,12 +317,29 @@ export function articleReviewFindings(article: Article): NoteFinding[] {
     "Medical review",
     "Human review must resolve accuracy, contradictions, outdated guidance and ambiguous answers. No automated medical approval.",
   );
-  const illustrations = blocks.filter((block) => ["image", "flow", "tree"].includes(block.kind));
+  const illustrations = blocks.filter((block) =>
+    ["image", "flow", "tree", "diagram"].includes(block.kind),
+  );
   if (!illustrations.length)
     add(
       "Illustrations",
       "Consider 1–3 original visuals where they improve learning; missing images do not justify invented content.",
     );
+  if (
+    blocks.some(
+      (block) =>
+        (block.kind === "image" && safeImage(block.source) && !block.credit?.trim()) ||
+        (block.kind === "diagram" && !parseDiagram(block.text).credit.trim()),
+    )
+  )
+    add(
+      "Illustrations",
+      "Add the source and licence for every image and labelled diagram (e.g. Original illustration, or the licence of a reused image).",
+    );
+  if (
+    blocks.some((block) => block.kind === "diagram" && parseDiagram(block.text).points.length < 2)
+  )
+    add("Illustrations", "Labelled diagrams need at least two placed labels for Test me mode.");
   if (blocks.some((block) => block.kind === "image" && !block.caption?.trim()))
     add(
       "Illustrations",

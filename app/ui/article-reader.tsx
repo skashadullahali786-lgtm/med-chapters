@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -12,12 +12,16 @@ import {
   MessageSquare,
   Minimize2,
   Play,
+  Printer,
+  ScrollText,
 } from "lucide-react";
+import { revisionSheetMarkdown } from "@/lib/revision-sheet";
 import type { Article } from "@/lib/content";
 import { message, post, statusLabel, type StudyProgress, type StudyUpdate } from "@/lib/client";
 import DiagramViewer from "./diagram-viewer";
 import TopicNavigation, { libraryPath } from "./topic-navigation";
-import RichContent, { Inline } from "./rich-content";
+import RichContent, { Inline, TopicTitles } from "./rich-content";
+import { topicConnections } from "@/lib/topic-links";
 import ReadingControls from "./reading-controls";
 import { parseBlocks, rapidRecallPlacement } from "@/lib/blocks";
 import { saveReadingPosition } from "@/lib/reading-position";
@@ -88,6 +92,7 @@ export default function ArticleReader({
   const [activeSection, setActiveSection] = useState("section-0");
   const hasDiagram = article.slug === "external-ear";
   const [focus, setFocus] = useState(false);
+  const [sheet, setSheet] = useState(false);
   const [downloadBusy, setDownloadBusy] = useState(false);
   const [report, setReport] = useState("");
   const [reportBusy, setReportBusy] = useState(false);
@@ -220,6 +225,17 @@ export default function ArticleReader({
   const noteBlocks = parseBlocks(article.body);
   const headings = noteBlocks.filter((block) => block.kind === "heading");
   const recallAfter = article.pearls.length > 0 ? rapidRecallPlacement(noteBlocks) : -1;
+  const topicTitles = useMemo(
+    () => new Map((library ?? []).map((item) => [item.slug, item.title])),
+    [library],
+  );
+  const connections = useMemo(() => topicConnections(article, library ?? []), [article, library]);
+  const connected = new Set(
+    [...connections.buildsOn, ...connections.leadsTo, ...connections.mentionedIn].map(
+      (item) => item.slug,
+    ),
+  );
+  const otherRelated = related.filter((topic) => !connected.has(topic.slug));
   const sectionCount = headings.filter((block) => (block.level ?? 2) <= 2).length;
   // ~200 words per minute for dense notes, including recall points.
   const readingMinutes = Math.max(
@@ -294,7 +310,7 @@ export default function ArticleReader({
   }
 
   return (
-    <>
+    <TopicTitles.Provider value={topicTitles}>
       {onBack ? (
         <button className="text-button back" onClick={onBack}>
           <ArrowLeft size={16} />
@@ -354,6 +370,19 @@ export default function ArticleReader({
                 notesVisible={mode === "notes"}
                 notify={notify}
               />
+              <button
+                className="icon-button"
+                title={sheet ? "Back to full notes" : "Quick revision sheet"}
+                aria-label="Quick revision sheet"
+                aria-pressed={sheet}
+                onClick={() => {
+                  setMode("notes");
+                  setSheet(!sheet);
+                  window.scrollTo({ top: 0 });
+                }}
+              >
+                <ScrollText size={18} aria-hidden="true" />
+              </button>
               <button
                 className="icon-button"
                 title="Download notes"
@@ -434,6 +463,16 @@ export default function ArticleReader({
               </a>
             )}
           </p>
+          {connections.buildsOn.length > 0 && (
+            <p className="builds-on">
+              <strong>Builds on</strong>
+              {connections.buildsOn.map((topic) => (
+                <Link key={topic.slug} href={"/topic/" + topic.slug}>
+                  {topic.title}
+                </Link>
+              ))}
+            </p>
+          )}
           {hasDiagram && (
             <div
               className="reader-tabs"
@@ -486,40 +525,32 @@ export default function ArticleReader({
               <DiagramViewer />
             </section>
           )}
+          {sheet && (
+            <section className="revision-sheet" aria-label="Quick revision sheet">
+              <div className="revision-sheet-bar">
+                <strong>Quick revision sheet</strong>
+                <span>Key boxes, tables, trees and recall from this topic</span>
+                <button className="secondary" onClick={() => window.print()}>
+                  <Printer size={15} aria-hidden="true" /> Print or save PDF
+                </button>
+                <button className="text-button" onClick={() => setSheet(false)}>
+                  Full notes
+                </button>
+              </div>
+              <RichContent
+                body={revisionSheetMarkdown(article)}
+                references={article.references.length}
+                onCite={jumpTo}
+                explanation="high-yield"
+              />
+            </section>
+          )}
           <div
             id="panel-notes"
             role={hasDiagram ? "tabpanel" : undefined}
             aria-labelledby={hasDiagram ? "tab-notes" : undefined}
-            hidden={mode !== "notes"}
+            hidden={mode !== "notes" || sheet}
           >
-            <div className="note-preferences" role="group" aria-label="Note display">
-              <div className="segmented" role="group" aria-label="Explanation view">
-                <button
-                  aria-pressed={explanation === "high-yield"}
-                  onClick={() => notePreference("high-yield", spacing)}
-                >
-                  High-Yield
-                </button>
-                <button
-                  aria-pressed={explanation === "detailed"}
-                  onClick={() => notePreference("detailed", spacing)}
-                >
-                  Detailed Explanation
-                </button>
-              </div>
-              <label>
-                Spacing
-                <select
-                  value={spacing}
-                  onChange={(event) =>
-                    notePreference(explanation, event.target.value as typeof spacing)
-                  }
-                >
-                  <option value="compact">Compact</option>
-                  <option value="comfortable">Comfortable</option>
-                </select>
-              </label>
-            </div>
             <RichContent
               key={article.slug + ":" + (article.version ?? 0)}
               body={article.body}
@@ -527,6 +558,38 @@ export default function ArticleReader({
               onCite={jumpTo}
               collapsible
               explanation={explanation}
+              tools={
+                <div className="note-preferences" role="group" aria-label="Note display">
+                  <div className="segmented" role="group" aria-label="Explanation view">
+                    <button
+                      aria-pressed={explanation === "high-yield"}
+                      onClick={() => notePreference("high-yield", spacing)}
+                    >
+                      High-yield
+                    </button>
+                    <button
+                      aria-pressed={explanation === "detailed"}
+                      onClick={() => notePreference("detailed", spacing)}
+                    >
+                      Detailed
+                    </button>
+                  </div>
+                  <div className="segmented" role="group" aria-label="Spacing">
+                    <button
+                      aria-pressed={spacing === "compact"}
+                      onClick={() => notePreference(explanation, "compact")}
+                    >
+                      Compact
+                    </button>
+                    <button
+                      aria-pressed={spacing === "comfortable"}
+                      onClick={() => notePreference(explanation, "comfortable")}
+                    >
+                      Spacious
+                    </button>
+                  </div>
+                </div>
+              }
               afterBlock={(block, index, blocks) => (
                 <>
                   {hasDiagram &&
@@ -579,74 +642,94 @@ export default function ArticleReader({
                     {currentQuestions.slice(position, position + 1).map((index) => {
                       const question = article.mcqs[index];
                       return (
-                        <fieldset className={"question practice-slide " + direction} key={index}>
-                          <legend ref={questionHeading} tabIndex={-1}>
-                            {index + 1}. {question.question}
-                          </legend>
-                          <div
-                            className="options"
-                            role="radiogroup"
-                            aria-label={"Question " + (index + 1)}
-                          >
-                            {question.options.map((option, optionIndex) => (
-                              <label
-                                className={
-                                  "option " +
-                                  (answers[index] === optionIndex ? "selected " : "") +
-                                  (submitted && optionIndex === question.answer
-                                    ? "correct"
-                                    : submitted && answers[index] === optionIndex
-                                      ? "incorrect"
-                                      : "")
-                                }
-                                key={optionIndex}
-                              >
-                                <input
-                                  type="radio"
-                                  name={"question-" + index}
-                                  value={optionIndex}
-                                  checked={answers[index] === optionIndex}
-                                  disabled={submitted}
-                                  onChange={() => setAnswers({ ...answers, [index]: optionIndex })}
+                        <Fragment key={index}>
+                          {question.case && (
+                            <div className="question-case">
+                              <strong>
+                                {article.mcqs[index - 1]?.case === question.case
+                                  ? "Same case, continued"
+                                  : "Case"}
+                              </strong>
+                              <p>
+                                <Inline
+                                  text={question.case}
+                                  references={article.references.length}
+                                  onCite={jumpTo}
                                 />
-                                <span className="option-letter">{"ABCD"[optionIndex]}</span>
-                                <span>{option}</span>
-                                {submitted && optionIndex === question.answer && (
-                                  <Check size={16} aria-label="Correct answer" />
-                                )}
-                              </label>
-                            ))}
-                          </div>
-                          {submitted && (
-                            <div className="explanation">
-                              <h3>
-                                {answers[index] === question.answer ? "Correct" : "Incorrect"}
-                              </h3>
-                              {question.explanations.map((explanation, optionIndex) => (
-                                <p key={optionIndex}>
-                                  <strong>{"ABCD"[optionIndex]}.</strong> {explanation}
-                                </p>
-                              ))}
-                              <dl>
-                                <div>
-                                  <dt>Key clue</dt>
-                                  <dd>{question.clue}</dd>
-                                </div>
-                                <div>
-                                  <dt>Common pitfall</dt>
-                                  <dd>{question.trap}</dd>
-                                </div>
-                                <div>
-                                  <dt>Takeaway</dt>
-                                  <dd>{citedText(question.takeaway)}</dd>
-                                </div>
-                              </dl>
-                              <a href="#recall" onClick={(event) => jumpTo(event, "recall")}>
-                                Review notes ↑
-                              </a>
+                              </p>
                             </div>
                           )}
-                        </fieldset>
+                          <fieldset className={"question practice-slide " + direction}>
+                            <legend ref={questionHeading} tabIndex={-1}>
+                              {index + 1}. {question.question}
+                            </legend>
+                            <div
+                              className="options"
+                              role="radiogroup"
+                              aria-label={"Question " + (index + 1)}
+                            >
+                              {question.options.map((option, optionIndex) => (
+                                <label
+                                  className={
+                                    "option " +
+                                    (answers[index] === optionIndex ? "selected " : "") +
+                                    (submitted && optionIndex === question.answer
+                                      ? "correct"
+                                      : submitted && answers[index] === optionIndex
+                                        ? "incorrect"
+                                        : "")
+                                  }
+                                  key={optionIndex}
+                                >
+                                  <input
+                                    type="radio"
+                                    name={"question-" + index}
+                                    value={optionIndex}
+                                    checked={answers[index] === optionIndex}
+                                    disabled={submitted}
+                                    onChange={() =>
+                                      setAnswers({ ...answers, [index]: optionIndex })
+                                    }
+                                  />
+                                  <span className="option-letter">{"ABCD"[optionIndex]}</span>
+                                  <span>{option}</span>
+                                  {submitted && optionIndex === question.answer && (
+                                    <Check size={16} aria-label="Correct answer" />
+                                  )}
+                                </label>
+                              ))}
+                            </div>
+                            {submitted && (
+                              <div className="explanation">
+                                <h3>
+                                  {answers[index] === question.answer ? "Correct" : "Incorrect"}
+                                </h3>
+                                {question.explanations.map((explanation, optionIndex) => (
+                                  <p key={optionIndex}>
+                                    <strong>{"ABCD"[optionIndex]}.</strong> {explanation}
+                                  </p>
+                                ))}
+                                <dl>
+                                  <div>
+                                    <dt>Key clue</dt>
+                                    <dd>{question.clue}</dd>
+                                  </div>
+                                  <div>
+                                    <dt>Common pitfall</dt>
+                                    <dd>{question.trap}</dd>
+                                  </div>
+                                  <div>
+                                    <dt>Takeaway</dt>
+                                    <dd>{citedText(question.takeaway)}</dd>
+                                  </div>
+                                </dl>
+                                <a href="#recall" onClick={(event) => jumpTo(event, "recall")}>
+                                  Review notes ↑
+                                </a>
+                              </div>
+                            )}
+                          </fieldset>
+                        </Fragment>
                       );
                     })}
                   </div>
@@ -754,10 +837,34 @@ export default function ArticleReader({
                 </form>
               </details>
             )}
-            {related.length > 0 && (
+            {(connections.leadsTo.length > 0 || connections.mentionedIn.length > 0) && (
+              <section className="connections" aria-label="Connected topics">
+                {connections.leadsTo.length > 0 && (
+                  <div>
+                    <h2>Leads to</h2>
+                    {connections.leadsTo.map((topic) => (
+                      <Link key={topic.slug} href={"/topic/" + topic.slug}>
+                        {topic.title} →
+                      </Link>
+                    ))}
+                  </div>
+                )}
+                {connections.mentionedIn.length > 0 && (
+                  <div>
+                    <h2>Mentioned in</h2>
+                    {connections.mentionedIn.map((topic) => (
+                      <Link key={topic.slug} href={"/topic/" + topic.slug}>
+                        {topic.title} →
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+            {otherRelated.length > 0 && (
               <section className="related">
                 <h2>Related topics</h2>
-                {related.map((topic) => (
+                {otherRelated.map((topic) => (
                   <a key={topic.slug} href={"/topic/" + topic.slug}>
                     {topic.title} →
                   </a>
@@ -814,6 +921,6 @@ export default function ArticleReader({
           </nav>
         </details>
       </div>
-    </>
+    </TopicTitles.Provider>
   );
 }

@@ -234,7 +234,7 @@ const DocumentEditor = forwardRef<DocumentEditorHandle, Props>(function Document
                 <Trash2 size={14} />
               </button>
             </div>
-            {block.kind === "image" ? (
+            {block.kind === "image" || block.kind === "diagram" ? (
               media(block)
             ) : block.kind === "table" ? (
               <>
@@ -328,7 +328,17 @@ const DocumentEditor = forwardRef<DocumentEditorHandle, Props>(function Document
               fieldFor(
                 block.text,
                 editableBlockHtml(block),
-                `${block.kind === "paragraph" ? "Text" : block.kind === "flow" ? "Flowchart" : block.kind === "tree" ? "Classification tree" : "List"} ${index + 1}`,
+                `${
+                  block.kind === "paragraph"
+                    ? "Text"
+                    : block.kind === "flow"
+                      ? "Flowchart"
+                      : block.kind === "tree"
+                        ? "Classification tree"
+                        : block.kind === "case"
+                          ? "Clinical case"
+                          : "List"
+                } ${index + 1}`,
               )
             )}
           </section>
