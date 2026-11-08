@@ -1,0 +1,47 @@
+# Compact medical notes
+
+The existing version-1 import schema, D1 records, private media, review workflow and original imports are preserved. No migration or AI API is required. The external ChatGPT/Claude/Gemini prompt in Manage → Prompt uses shared rules in `lib/note-format.ts`. It chooses an adaptable sequence for the subject and topic, requests original source-grounded notes, and explicitly requires medical review.
+
+## Authoring
+
+- Store educational Markdown in `article.body`. Use `## 1. …` headings and `###` subdivisions.
+- Use two-space nested bullets, bold terms, and comparison tables with matching column counts.
+- Use `[1]` citations pointing to the corresponding item in `article.references`.
+- Use `> [!PEARL]`, `> [!CLINICAL]`, `> [!TRAP]` for teaching blocks, followed by quoted Markdown.
+- Optional supplementary explanations use `> [!DETAIL]`, followed by quoted bullets. High-Yield leaves these expandable; Detailed Explanation opens them. Essential facts, red flags, doses, exceptions and safety qualifications belong in the main notes as well.
+- Put 5–8 recall points in `article.pearls`, 3–5 original questions in `article.mcqs`, and references in their dedicated arrays. These defaults are editorial guidance rather than destructive schema constraints.
+- Keep illustration briefs separate from rendered images. Describe placement, labels, source, caption and alt text. Uploaded figures must be original or permitted; private source photographs stay private.
+
+## Reading
+
+H2 sections are independently collapsible, numbered visually for legacy notes, and expanded initially. The contents links reopen enclosing sections before scrolling. H3 subdivisions remain attached to their H2. Collapse/expand, font size, spacing, dark mode, focus, highlights and the separate interactive practice section are available. High-Yield never deletes text; optional detail remains one click away. Display preferences are stored locally. Existing body strings and saved versions are not rewritten.
+
+Tables scroll horizontally within the article. Private imported illustrations open in an accessible native dialog with zoom, scrolling and Escape-to-close. Offline notes include the complete detail text and nested callout formatting.
+
+## Checks and review
+
+Schema checks reject invalid question shapes, answer indices and unsafe reference URLs. Drafts remain editable even when content checks fail. Blocking publication issues include invalid citation numbers, repeated questions/options, citation placeholders, placeholder reference metadata, duplicate source URLs and malformed comparison tables.
+
+Dose/criterion/algorithm detection scans notes, recall, flashcards and MCQs, and prioritizes management/criteria sections. It is a heuristic, not medical verification. The review panel flags matched claim lines. Before publication, each flagged line needs an exact claim entry (ignoring Markdown emphasis, leading bullet and citation numbers) with status Verified, a source and a locator. Editors must verify that the cited source actually supports the claim. Other recorded evidence must also be resolved under the existing review gates. A valid citation, URL or evidence entry does not automatically establish clinical truth.
+
+Advisory findings cover numbering, paragraph length, point-wise structure, duplicate passages, recall/question counts, uncited blocks, illustrations and essential source coverage. They do not discard facts or automatically invent missing content. Reviewers still assess completeness, clinical ambiguity, contradictions, current guidance, rights and claim-level support. Imports ignore embedded publication status and enter the editor as drafts; the server requires review submission and explicit medical approval to publish.
+
+## Verification
+
+- `npm run test:notes` — runs both offline regression suites.
+- `node scripts/compact-notes-test.mjs` — existing Markdown/editor/offline regression coverage.
+- `node scripts/notes-engine-test.mjs` — section boundaries, legacy content, nested/continued lists, tables, detail views, citation rendering, evidence gates, prompts and image-dialog markup.
+- `node scripts/notes-engine-test.mjs --api` — requires the local mock-auth preview (default port 5175; override `MED_TEST_ORIGIN`). Creates one disposable draft, verifies review/publication blocking, checks absence from the published library and moves the fixture to Trash. Never publishes it.
+- Full TypeScript check and browser checks at desktop/mobile widths complete local validation.
+
+Structural inspiration only: the linked MedNotes topic organization and PrepLadder section progression. No proprietary article text, table, illustration or visual design is imported into the product.
+
+## Editing in the document view
+
+The default editor now displays editable notes with the reader's typography, rendered bold text, nested bullets, callouts and tables. Click directly into a heading, paragraph, bullet or table cell. The toolbar inserts text, headings, lists, photos and tables after the active block. Bold works with a selection or Cmd/Ctrl+B. Tab and Shift+Tab change list indentation. Citation insertion uses the selected references.
+
+Photos retain the permission check and private upload workflow. Table rows and columns can be added in place. Block move/remove controls appear on hover or keyboard focus. Blocks mode retains the detailed structural controls, and Markdown remains available. Switching views keeps edits in the same draft. Title and summary use the reading layout; taxonomy and URL fields are under Article details.
+
+Read-only preview has an Edit article action. Save draft and medical review/publishing remain explicit actions. There is no automatic publication. Clipboard paste inserts plain text; formatted content should use the Markdown/JSON import workflow. HTML is escaped on rendering and browser edits are converted back to supported Markdown. Unusual complex content nested inside a callout remains as editable Markdown rather than being silently discarded.
+
+`node scripts/document-editor-test.mjs` checks browser-generated nested-list shapes, inline qualifiers/citations, line boundaries and unsafe markup handling. Browser QA also covers direct table edits, selection bold, citation insertion, list typing/indentation, photo permissions and mobile layout. `npm run test:notes` includes this suite.

@@ -1,0 +1,5 @@
+{
+  "prohibited_files": [],
+  "credential_pattern_findings": [],
+  "scope": "Working source snapshot only; original Git history and private runtime data are excluded. This pattern scan does not prove absence of every possible secret."
+}

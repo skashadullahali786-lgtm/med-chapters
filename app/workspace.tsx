@@ -1,0 +1,264 @@
+'use client';
+
+import { brandName } from '@/lib/brand';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowRight, Bookmark, ChevronDown, Moon, Search, Sun, X } from 'lucide-react';
+import { seed, subjects, type Article } from '@/lib/content';
+import { message, post, request, statusLabel, type ProgressMap, type StudyProgress, type StudyUpdate } from '@/lib/client';
+import ArticleReader from './ui/article-reader';
+import Editorial from './ui/editorial';
+import EarDiagram from './ui/ear-diagram';
+import RevisionWorkspace from './ui/revision';
+import { readReadingPosition } from '@/lib/reading-position';
+import { searchScore, relatedTopics } from '@/lib/search';
+
+type View = 'library' | 'saved' | 'revision' | 'admin';
+const navigation: { id: View; title: string }[] = [
+  { id: 'library', title: 'Library' }, { id: 'saved', title: 'Saved' }, { id: 'revision', title: 'Revision' }, { id: 'admin', title: 'Manage' },
+];
+
+export default function Workspace({ user, initialArticle }: { user: string | null; initialArticle?: Article }) {
+  const [view, setView] = useState<View>('library');
+  const [rows, setRows] = useState<Article[]>([]);
+  const [published, setPublished] = useState<Article[]>([]);
+  const [progress, setProgress] = useState<ProgressMap>({});
+  const [readingPosition, setReadingPosition] = useState<ReturnType<typeof readReadingPosition>>(null);
+  const [query, setQuery] = useState('');
+  const [expanded, setExpanded] = useState<string[] | null>(null);
+  const [expandedTopics, setExpandedTopics] = useState<string[] | null>(null);
+  const [subject, setSubject] = useState('All subjects');
+  const [system, setSystem] = useState('');
+  const [dark, setDark] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [savingProgress, setSavingProgress] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const notify = useCallback((text: string) => {
+    clearTimeout(noticeTimer.current);
+    setNotice(text);
+    noticeTimer.current = setTimeout(() => setNotice(''), 6000);
+  }, []);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [articles, savedProgress, reviewed] = await Promise.all([
+        user ? request<Article[]>('/api/library') : Promise.resolve([]),
+        user ? request<StudyProgress[]>('/api/progress') : Promise.resolve([]),
+        user ? request<Article[]>('/api/library?view=published') : Promise.resolve([]),
+      ]);
+      setRows(articles);
+      setPublished(reviewed);
+      setProgress(Object.fromEntries(savedProgress.map(item => [item.slug, item])));
+    } catch (failure) { setError(message(failure)); }
+    finally { setLoading(false); }
+  }, [user]);
+
+  useEffect(() => {
+    void load();
+    setReadingPosition(readReadingPosition());
+    try { setDark(localStorage.getItem('pg-theme') === 'dark'); } catch { /* Storage is optional. */ }
+    return () => clearTimeout(noticeTimer.current);
+  }, [load]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    try { localStorage.setItem('pg-theme', dark ? 'dark' : 'light'); } catch { /* Storage is optional. */ }
+  }, [dark]);
+
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        if (initialArticle) { window.location.href = '/?search=1'; return; }
+        setView('library');
+        requestAnimationFrame(() => search.current?.focus());
+      }
+    }
+    window.addEventListener('keydown', shortcut);
+    if (new URLSearchParams(window.location.search).has('search')) search.current?.focus();
+    return () => window.removeEventListener('keydown', shortcut);
+  }, [initialArticle]);
+
+  function navigate(next: View) {
+    if (initialArticle) { window.location.href = '/?view=' + next; return; }
+    window.history.replaceState(null, '', next === 'library' ? '/' : '/?view=' + next);
+    setView(next);
+    setQuery('');
+    setExpanded(null);
+    setExpandedTopics(null);
+    setSubject('All subjects');
+    setSystem('');
+  }
+
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get('view');
+    if (navigation.some(item => item.id === requested)) setView(requested as View);
+    const selectedSubject = new URLSearchParams(window.location.search).get('subject');
+    if (selectedSubject && subjects.includes(selectedSubject)) {
+      setSubject(selectedSubject);
+      setSystem(new URLSearchParams(window.location.search).get('system') || '');
+    }
+  }, []);
+
+  function filterSubject(nextSubject: string, nextSystem = '') {
+    setExpanded(null);
+    setExpandedTopics(null);
+    setSubject(nextSubject);
+    setSystem(nextSystem);
+    const params = new URLSearchParams(window.location.search);
+    params.delete('subject');
+    params.delete('system');
+    if (nextSubject !== 'All subjects') params.set('subject', nextSubject);
+    if (nextSystem) params.set('system', nextSystem);
+    window.history.replaceState(null, '', '/' + (params.size ? '?' + params.toString() : ''));
+  }
+
+  async function updateProgress(slug: string, change: StudyUpdate) {
+    if (savingProgress) return;
+    if (!user) { notify('Sign in to save progress.'); return; }
+    setSavingProgress(true);
+    try {
+      const next = await post<StudyProgress>('/api/progress', { slug, ...change });
+      setProgress(current => ({ ...current, [slug]: next }));
+    } catch (failure) { notify(message(failure)); }
+    finally { setSavingProgress(false); }
+  }
+
+  async function recordAttempt(answers: Record<number,number>, attempted: number[]) {
+    if (!initialArticle || !user || savingProgress) return;
+    setSavingProgress(true);
+    try {
+      const slug = initialArticle.slug;
+      const result = await post<{progress:StudyProgress}>('/api/study', { action: 'attempt', slug, attempted, answers: Object.entries(answers).map(([index, selected]) => ({ index: Number(index), selected })) });
+      setProgress(current => ({ ...current, [slug]: result.progress }));
+    } catch (failure) { notify(message(failure)); }
+    finally { setSavingProgress(false); }
+  }
+
+  const library = published.some(article => article.slug === seed.slug) ? published : [seed, ...published];
+  const resume = readingPosition && library.find(article => article.slug === readingPosition.slug);
+  const filtered = library.filter(article =>
+    (view !== 'saved' || progress[article.slug]?.bookmarked) &&
+    (subject === 'All subjects' || article.subject === subject) && (!system || article.system === system))
+    .map(article => ({ article, score: searchScore(article, query) })).filter(result => result.score > 0).sort((a,b) => b.score-a.score).map(result => result.article);
+
+  const topicsBySubject = new Map<string, Article[]>();
+  for (const article of filtered) {
+    const topics = topicsBySubject.get(article.subject);
+    if (topics) topics.push(article);
+    else topicsBySubject.set(article.subject, [article]);
+  }
+  const directorySubjects = subjects.filter(item =>
+    (subject === 'All subjects' || item === subject) && (!query.trim() && !system || topicsBySubject.has(item)));
+
+  const availableSubjects = directorySubjects.filter(item => topicsBySubject.has(item));
+  const openSubjects = expanded ?? (query.trim() || subject !== 'All subjects' || system
+    ? availableSubjects
+    : availableSubjects.length === 1 && filtered.length <= 3 ? availableSubjects : []);
+  const topicKey = (subject: string, topic: string) => JSON.stringify([subject, topic]);
+  const availableTopics = [...new Set(filtered.map(article => topicKey(article.subject, article.system)))];
+  const openTopics = expandedTopics ?? (query.trim() || system ? availableTopics : []);
+  const allOpen = availableSubjects.length > 0 && availableSubjects.every(item => openSubjects.includes(item)) && availableTopics.every(key => openTopics.includes(key));
+
+
+  return <div className="app">
+    <a className="skip-link" href="#main">Skip to content</a>
+    <header className="app-header">
+      <a className="brand" href="/">
+        <span className="brand-mark" aria-hidden="true"><img src="/med-chapters.png" width={56} height={56} alt="" /></span>
+        {brandName}
+      </a>
+      <nav aria-label="Main navigation">{navigation.map(item => <button key={item.id} className={item.id === 'admin' ? 'manage-link' : ''}
+        aria-current={!initialArticle && view === item.id ? 'page' : undefined} onClick={() => navigate(item.id)}>{item.title}</button>)}</nav>
+      <div className="header-actions">
+        <button className="icon-button" aria-label={dark ? 'Use light mode' : 'Use dark mode'} onClick={() => setDark(!dark)}>{dark ? <Sun size={18} /> : <Moon size={18} />}</button>
+        {!user && <a className="secondary" href="/signin-with-chatgpt?return_to=/" target="_top">Sign in</a>}
+      </div>
+    </header>
+    <main className={"content" + (initialArticle ? " reader-content" : "")} id="main">
+      {error && <div className="error-banner" role="alert"><span>{error}</span><button className="text-button" onClick={() => void load()}>Retry</button></div>}
+      {initialArticle ? <ArticleReader article={initialArticle} progress={progress[initialArticle.slug]} pending={savingProgress || loading}
+        library={library} related={relatedTopics(initialArticle, library)} onProgress={change => updateProgress(initialArticle.slug, change)} onAttempt={recordAttempt} notify={notify} signedIn={!!user} /> : <>
+        {(view === 'library' || view === 'saved') && <section className={view === 'library' ? 'library-index' : undefined} aria-labelledby="library-title">
+          <h1 id="library-title">{view === 'saved' ? 'Saved' : 'Library'}</h1>
+          <form className="library-filters" role="search" onSubmit={event => event.preventDefault()}>
+            <div className="search-field"><Search size={18} aria-hidden="true" /><input ref={search} type="search" aria-label="Search topics" placeholder="Search topics" value={query} onChange={event => { setQuery(event.target.value); setExpanded(null); setExpandedTopics(null); }} /></div>
+            <select aria-label="Subject" value={subject} onChange={event => filterSubject(event.target.value)}><option>All subjects</option>{subjects.map(item => <option key={item}>{item}</option>)}</select>
+          </form>
+          {system && <div className="system-filter"><span>{system}</span><button className="icon-button" aria-label="Clear system filter" onClick={() => filterSubject(subject)}><X size={14} /></button></div>}
+          {view === 'library' && resume && readingPosition && !query.trim() && subject === 'All subjects' && <a className="continue-reading" href={
+            '/topic/' + resume.slug + (resume.version === readingPosition.version ? '#' + readingPosition.section : '')
+          }><span>Continue reading</span><strong>{resume.title}</strong><ArrowRight size={16} aria-hidden="true" /></a>}
+          {view === 'library' ? <section className="subject-directory" aria-labelledby="subject-directory-title" aria-busy={loading}>
+            <div className="directory-toolbar">
+              <h2 id="subject-directory-title">Subjects</h2>
+              {availableSubjects.length > 0 && <button className="text-button" onClick={() => { setExpanded(allOpen ? [] : availableSubjects); setExpandedTopics(allOpen ? [] : availableTopics); }}>
+                {allOpen ? 'Collapse all' : 'Expand all'}
+              </button>}
+            </div>
+            <div className="subject-rows">
+              {directorySubjects.map(item => {
+                const topics = topicsBySubject.get(item) ?? [];
+                const open = openSubjects.includes(item);
+                const panelId = 'subject-topics-' + subjects.indexOf(item);
+                const groups = new Map<string, Article[]>();
+                if (open) for (const article of topics) {
+                  const group = groups.get(article.system);
+                  if (group) group.push(article);
+                  else groups.set(article.system, [article]);
+                }
+                return <section className="subject-row" key={item}>
+                  <h3>{topics.length ? <button className="subject-row-label" aria-expanded={open} aria-controls={panelId}
+                    onClick={() => setExpanded(open ? openSubjects.filter(name => name !== item) : [...openSubjects, item])}>
+                    <span>{item}</span><span className="subject-count" aria-label={topics.length + ' topics'}>{topics.length}</span>
+                    <ChevronDown size={16} aria-hidden="true" />
+                  </button> : <span className="subject-row-label subject-row-empty"><span>{item}</span>
+                    <span className="subject-count" aria-label="0 topics">0</span></span>}</h3>
+                  {topics.length > 0 && <div id={panelId} className="subject-topics" hidden={!open}>
+                    {[...groups].map(([group, articles], groupIndex) => {
+                      const key = topicKey(item, group);
+                      const topicOpen = openTopics.includes(key);
+                      const topicPanelId = panelId + '-group-' + groupIndex;
+                      return <div className="subject-system" key={group}>
+                      <h4><button className="subject-topic-label" aria-expanded={topicOpen} aria-controls={topicPanelId}
+                        onClick={() => setExpandedTopics(topicOpen ? openTopics.filter(value => value !== key) : [...openTopics, key])}>
+                        <span>{group || 'Topics'}</span><span className="subject-count" aria-label={articles.length + ' articles'}>{articles.length}</span><ChevronDown size={14} aria-hidden="true"/>
+                      </button></h4>
+                      <ul id={topicPanelId} hidden={!topicOpen}>{articles.map(article => <li key={article.slug}>
+                        <a href={'/topic/' + article.slug}>{article.title}</a>
+                        {article.status === 'sample' && <span className="badge unreviewed">{statusLabel(article)}</span>}
+                      </li>)}</ul>
+                    </div>; })}
+                  </div>}
+                </section>;
+              })}
+            </div>
+            {!loading && filtered.length === 0 && (subject !== 'All subjects' || query.trim() || system) &&
+              <p className="directory-empty">No matching topics.</p>}
+          </section> : <div className="topic-list" aria-busy={loading}>
+            {loading ? <p className="empty">Loading…</p> : filtered.map(article => <article className="topic-row" key={article.slug}>
+              <div className="topic-details"><div className="article-meta"><span>{article.subject}</span>{article.status === 'sample' && <span className="badge unreviewed">{statusLabel(article)}</span>}</div>
+                <h2><a href={'/topic/' + article.slug}>{article.title}<ArrowRight size={18} aria-hidden="true" /></a></h2>
+                <p>{article.summary}</p>
+                <a className="text-button topic-practice" href={'/topic/' + article.slug + '#practice'}>{article.mcqs.length} questions</a>
+              </div>
+              {article.slug === seed.slug && <div className="topic-illustration" aria-hidden="true"><EarDiagram /></div>}
+              <Bookmark size={17} className="saved-icon" aria-label="Saved" />
+            </article>)}
+            {!loading && filtered.length === 0 && <div className="empty"><p>{query || subject !== 'All subjects' ? 'No matching topics.' : 'No saved topics.'}</p>
+              <button className="secondary" onClick={() => navigate('library')}>Browse library</button></div>}
+          </div>}
+        </section>}
+        {view === 'revision' && <RevisionWorkspace user={user} library={library} progress={progress} onRate={updateProgress} notify={notify} />}
+        <div hidden={view !== 'admin'}><Editorial user={user} articles={rows} reload={load} notify={notify} /></div>
+      </>}
+    </main>
+    {notice && <div className="toast" role="status"><span>{notice}</span><button className="icon-button" aria-label="Dismiss notification" onClick={() => setNotice('')}><X size={16} /></button></div>}
+  </div>;
+}

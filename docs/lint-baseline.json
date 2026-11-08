@@ -1,0 +1,224 @@
+[
+  {
+    "file": "app/api/library/route.ts",
+    "errors": 0,
+    "warnings": 4,
+    "findings": [
+      {
+        "line": 31,
+        "rule": "@typescript-eslint/no-unused-vars",
+        "severity": 1
+      },
+      {
+        "line": 31,
+        "rule": "@typescript-eslint/no-unused-vars",
+        "severity": 1
+      },
+      {
+        "line": 32,
+        "rule": "@typescript-eslint/no-unused-vars",
+        "severity": 1
+      },
+      {
+        "line": 32,
+        "rule": "@typescript-eslint/no-unused-vars",
+        "severity": 1
+      }
+    ]
+  },
+  {
+    "file": "app/api/revisions/route.ts",
+    "errors": 0,
+    "warnings": 4,
+    "findings": [
+      {
+        "line": 2,
+        "rule": "@typescript-eslint/no-unused-vars",
+        "severity": 1
+      },
+      {
+        "line": 2,
+        "rule": "@typescript-eslint/no-unused-vars",
+        "severity": 1
+      },
+      {
+        "line": 2,
+        "rule": "@typescript-eslint/no-unused-vars",
+        "severity": 1
+      },
+      {
+        "line": 2,
+        "rule": "@typescript-eslint/no-unused-vars",
+        "severity": 1
+      }
+    ]
+  },
+  {
+    "file": "app/ui/article-reader.tsx",
+    "errors": 3,
+    "warnings": 0,
+    "findings": [
+      {
+        "line": 55,
+        "rule": "react-hooks/set-state-in-effect",
+        "severity": 2
+      },
+      {
+        "line": 64,
+        "rule": "react-hooks/set-state-in-effect",
+        "severity": 2
+      },
+      {
+        "line": 147,
+        "rule": "@next/next/no-html-link-for-pages",
+        "severity": 2
+      }
+    ]
+  },
+  {
+    "file": "app/ui/block-editor.tsx",
+    "errors": 0,
+    "warnings": 2,
+    "findings": [
+      {
+        "line": 77,
+        "rule": "@next/next/no-img-element",
+        "severity": 1
+      },
+      {
+        "line": 90,
+        "rule": "@next/next/no-img-element",
+        "severity": 1
+      }
+    ]
+  },
+  {
+    "file": "app/ui/document-editor.tsx",
+    "errors": 2,
+    "warnings": 0,
+    "findings": [
+      {
+        "line": 24,
+        "rule": "react-hooks/refs",
+        "severity": 2
+      },
+      {
+        "line": 51,
+        "rule": "react-hooks/refs",
+        "severity": 2
+      }
+    ]
+  },
+  {
+    "file": "app/ui/note-image.tsx",
+    "errors": 0,
+    "warnings": 2,
+    "findings": [
+      {
+        "line": 12,
+        "rule": "@next/next/no-img-element",
+        "severity": 1
+      },
+      {
+        "line": 22,
+        "rule": "@next/next/no-img-element",
+        "severity": 1
+      }
+    ]
+  },
+  {
+    "file": "app/ui/reading-controls.tsx",
+    "errors": 2,
+    "warnings": 0,
+    "findings": [
+      {
+        "line": 76,
+        "rule": "react-hooks/set-state-in-effect",
+        "severity": 2
+      },
+      {
+        "line": 91,
+        "rule": "react-hooks/set-state-in-effect",
+        "severity": 2
+      }
+    ]
+  },
+  {
+    "file": "app/ui/review-queue.tsx",
+    "errors": 1,
+    "warnings": 0,
+    "findings": [
+      {
+        "line": 7,
+        "rule": "react-hooks/set-state-in-effect",
+        "severity": 2
+      }
+    ]
+  },
+  {
+    "file": "app/ui/revision.tsx",
+    "errors": 1,
+    "warnings": 0,
+    "findings": [
+      {
+        "line": 56,
+        "rule": "react-hooks/set-state-in-effect",
+        "severity": 2
+      }
+    ]
+  },
+  {
+    "file": "app/workspace.tsx",
+    "errors": 4,
+    "warnings": 3,
+    "findings": [
+      {
+        "line": 63,
+        "rule": "react-hooks/set-state-in-effect",
+        "severity": 2
+      },
+      {
+        "line": 78,
+        "rule": "@next/next/no-location-assign-relative-destination",
+        "severity": 1
+      },
+      {
+        "line": 89,
+        "rule": "react-hooks/immutability",
+        "severity": 2
+      },
+      {
+        "line": 89,
+        "rule": "@next/next/no-location-assign-relative-destination",
+        "severity": 1
+      },
+      {
+        "line": 101,
+        "rule": "react-hooks/set-state-in-effect",
+        "severity": 2
+      },
+      {
+        "line": 173,
+        "rule": "@next/next/no-html-link-for-pages",
+        "severity": 2
+      },
+      {
+        "line": 174,
+        "rule": "@next/next/no-img-element",
+        "severity": 1
+      }
+    ]
+  },
+  {
+    "file": "scripts/notes-engine-test.mjs",
+    "errors": 0,
+    "warnings": 1,
+    "findings": [
+      {
+        "line": 3,
+        "rule": "@typescript-eslint/no-unused-vars",
+        "severity": 1
+      }
+    ]
+  }
+]
