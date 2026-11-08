@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
+import Link from "next/link";
 import {
   ArrowLeft,
   Bookmark,
@@ -21,6 +22,7 @@ import ReadingControls from "./reading-controls";
 import { parseBlocks, rapidRecallPlacement } from "@/lib/blocks";
 import { saveReadingPosition } from "@/lib/reading-position";
 import { downloadNotes } from "@/lib/offline";
+import { useMediaQuery, useStoredValue, writeStoredValue } from "@/lib/client-state";
 
 type Props = {
   article: Article;
@@ -36,6 +38,23 @@ type Props = {
   notify?: (text: string) => void;
   signedIn?: boolean;
 };
+
+const noteViewKey = "med-chapters:note-view";
+function parseNoteView(stored: string | null): {
+  explanation: "high-yield" | "detailed";
+  spacing: "compact" | "comfortable";
+} {
+  let saved: { explanation?: unknown; spacing?: unknown } = {};
+  try {
+    saved = JSON.parse(stored ?? "{}") ?? {};
+  } catch {
+    /* Reading preferences are optional. */
+  }
+  return {
+    explanation: saved.explanation === "detailed" ? "detailed" : "high-yield",
+    spacing: saved.spacing === "comfortable" ? "comfortable" : "compact",
+  };
+}
 
 export default function ArticleReader({
   article,
@@ -60,7 +79,10 @@ export default function ArticleReader({
   const articleRef = useRef<HTMLElement>(null);
   const questionHeading = useRef<HTMLLegendElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
-  const [contentsOpen, setContentsOpen] = useState(false);
+  // Contents start open on wide screens until the reader toggles them.
+  const wideScreen = useMediaQuery("(min-width: 951px)");
+  const [contentsChoice, setContentsOpen] = useState<boolean | null>(null);
+  const contentsOpen = contentsChoice ?? wideScreen;
   const [mode, setMode] = useState<"notes" | "diagram">("notes");
   const [activeSection, setActiveSection] = useState("section-0");
   const hasDiagram = article.slug === "external-ear";
@@ -69,34 +91,15 @@ export default function ArticleReader({
   const [report, setReport] = useState("");
   const [reportBusy, setReportBusy] = useState(false);
   const [cardsBusy, setCardsBusy] = useState(false);
-  const [explanation, setExplanation] = useState<"high-yield" | "detailed">("high-yield");
-  const [spacing, setSpacing] = useState<"compact" | "comfortable">("compact");
-
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem("med-chapters:note-view") ?? "{}");
-      if (saved.explanation === "detailed") setExplanation("detailed");
-      if (saved.spacing === "comfortable") setSpacing("comfortable");
-    } catch {
-      /* Reading preferences are optional. */
-    }
-  }, []);
+  const noteView = parseNoteView(useStoredValue(noteViewKey));
+  const explanation = noteView.explanation;
+  const spacing = noteView.spacing;
   function notePreference(nextExplanation: typeof explanation, nextSpacing: typeof spacing) {
-    setExplanation(nextExplanation);
-    setSpacing(nextSpacing);
-    try {
-      localStorage.setItem(
-        "med-chapters:note-view",
-        JSON.stringify({ explanation: nextExplanation, spacing: nextSpacing }),
-      );
-    } catch {
-      /* Storage is optional. */
-    }
+    writeStoredValue(
+      noteViewKey,
+      JSON.stringify({ explanation: nextExplanation, spacing: nextSpacing }),
+    );
   }
-
-  useEffect(() => {
-    setContentsOpen(window.matchMedia("(min-width: 951px)").matches);
-  }, []);
 
   function jumpTo(event: MouseEvent<HTMLAnchorElement>, id: string) {
     if (window.matchMedia("(max-width: 950px)").matches) setContentsOpen(false);
@@ -266,11 +269,11 @@ export default function ArticleReader({
       ) : (
         <div className="reader-topbar">
           <nav className="reader-breadcrumb" aria-label="Breadcrumb">
-            <a href="/">Library</a>
+            <Link href="/">Library</Link>
             <ChevronRight size={13} aria-hidden="true" />
-            <a href={libraryPath(article.subject)}>{article.subject}</a>
+            <Link href={libraryPath(article.subject)}>{article.subject}</Link>
             <ChevronRight size={13} aria-hidden="true" />
-            <a href={libraryPath(article.subject, article.system)}>{article.system}</a>
+            <Link href={libraryPath(article.subject, article.system)}>{article.system}</Link>
           </nav>
           {!preview && (
             <div className="chapter-tools" role="group" aria-label="Chapter tools">

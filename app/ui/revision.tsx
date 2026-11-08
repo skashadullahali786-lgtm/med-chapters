@@ -223,25 +223,24 @@ export default function Revision({
   const [subject, setSubject] = useState("");
   const [tab, setTab] = useState<"Due" | "Missed" | "Flashcards">("Due");
   const [data, setData] = useState<StudyData>({ mistakes: [], cards: [] });
-  const [loading, setLoading] = useState(true);
+  const [fetching, setLoading] = useState(true);
+  const loading = user ? fetching : false;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [cardDraft, setCardDraft] = useState<CardDraft | null>(null);
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [dueOnly, setDueOnly] = useState(false);
   const load = useCallback(async () => {
-    if (!user) {
-      setLoading(false);
-      return;
-    }
-    try {
-      setData(await request<StudyData>("/api/study"));
-      setError("");
-    } catch (failure) {
-      setError(message(failure));
-    } finally {
-      setLoading(false);
-    }
+    if (!user) return;
+    await request<StudyData>("/api/study")
+      .then(
+        (next) => {
+          setData(next);
+          setError("");
+        },
+        (failure) => setError(message(failure)),
+      )
+      .finally(() => setLoading(false));
   }, [user]);
   useEffect(() => {
     void load();

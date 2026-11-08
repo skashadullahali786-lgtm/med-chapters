@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Article } from "@/lib/content";
 import { post, request, message } from "@/lib/client";
 type Correction = {
@@ -26,17 +26,23 @@ export default function ReviewQueue({
   const [resolutions, setResolutions] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const loadReports = useCallback(
+    () =>
+      request<Correction[]>("/api/corrections").then(
+        (rows) => {
+          setReports(rows);
+          setError("");
+        },
+        (failure) => setError(message(failure)),
+      ),
+    [],
+  );
   async function load() {
-    try {
-      setReports(await request<Correction[]>("/api/corrections"));
-      setError("");
-    } catch (failure) {
-      setError(message(failure));
-    }
+    await loadReports();
   }
   useEffect(() => {
-    void load();
-  }, []);
+    void loadReports();
+  }, [loadReports]);
   const today = new Date().toISOString().slice(0, 10);
   const due = articles.filter(
     (article) =>

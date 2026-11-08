@@ -1,7 +1,8 @@
 "use client";
 
 import { Highlighter, Eraser } from "lucide-react";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useHydrated, useStoredValue, writeStoredValue } from "@/lib/client-state";
 
 type Span = { start: number; end: number };
 const fontKey = "med-chapters:reader-font";
@@ -64,6 +65,30 @@ function highlightRanges(root: HTMLElement, spans: Span[]) {
   });
 }
 
+function parseFont(stored: string | null) {
+  const value = Number(stored);
+  return Number.isInteger(value) && value >= fontMin && value <= fontMax ? value : 0;
+}
+
+function parseSpans(stored: string | null): Span[] {
+  try {
+    const value = JSON.parse(stored ?? "[]");
+    if (!Array.isArray(value)) return [];
+    return value
+      .filter(
+        (item) =>
+          item &&
+          Number.isSafeInteger(item.start) &&
+          Number.isSafeInteger(item.end) &&
+          item.start >= 0 &&
+          item.end > item.start,
+      )
+      .slice(0, 100);
+  } catch {
+    return [];
+  }
+}
+
 export default function ReadingControls({
   articleRef,
   storageKey,
@@ -75,41 +100,15 @@ export default function ReadingControls({
   notesVisible: boolean;
   notify?: (text: string) => void;
 }) {
-  const [font, setFont] = useState(0);
-  const [supported, setSupported] = useState(false);
-  const [highlights, setHighlights] = useState<Span[]>([]);
+  const hydrated = useHydrated();
+  const supported = hydrated && typeof Highlight !== "undefined" && !!CSS.highlights;
+  const font = parseFont(useStoredValue(fontKey));
+  const storedHighlights = useStoredValue(storageKey);
+  const highlights = useMemo(() => parseSpans(storedHighlights), [storedHighlights]);
   const captured = useRef<Span | null>(null);
 
   useEffect(() => {
-    setSupported(typeof Highlight !== "undefined" && !!CSS.highlights);
-    try {
-      const value = Number(localStorage.getItem(fontKey));
-      if (Number.isInteger(value) && value >= fontMin && value <= fontMax) setFont(value);
-    } catch {
-      /* Storage is optional. */
-    }
-  }, []);
-
-  useEffect(() => {
-    let saved: Span[] = [];
-    try {
-      const value = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
-      if (Array.isArray(value))
-        saved = value
-          .filter(
-            (item) =>
-              item &&
-              Number.isSafeInteger(item.start) &&
-              Number.isSafeInteger(item.end) &&
-              item.start >= 0 &&
-              item.end > item.start,
-          )
-          .slice(0, 100);
-    } catch {
-      /* Storage is optional. */
-    }
     captured.current = null;
-    setHighlights(saved);
   }, [storageKey]);
 
   useEffect(() => {
@@ -128,21 +127,11 @@ export default function ReadingControls({
 
   function resize(change: number) {
     const next = Math.min(fontMax, Math.max(fontMin, font + change));
-    setFont(next);
-    try {
-      localStorage.setItem(fontKey, String(next));
-    } catch {
-      /* Storage is optional. */
-    }
+    writeStoredValue(fontKey, String(next));
   }
 
   function save(next: Span[]) {
-    setHighlights(next);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-      /* Storage is optional. */
-    }
+    writeStoredValue(storageKey, JSON.stringify(next));
   }
 
   function toggleHighlight() {

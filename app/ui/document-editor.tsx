@@ -99,8 +99,6 @@ const DocumentEditor = forwardRef<DocumentEditorHandle, Props>(function Document
   const root = useRef<HTMLDivElement>(null);
   const range = useRef<Range | null>(null);
   const field = useRef<HTMLElement | null>(null);
-  const current = useRef(blocks);
-  current.current = blocks;
   function remember(id: string) {
     onActive(id);
     const selection = window.getSelection();
@@ -162,9 +160,12 @@ const DocumentEditor = forwardRef<DocumentEditorHandle, Props>(function Document
     cite: (number) => command("insertHTML", citationHtml(number)),
   }));
   const update = (id: string, text: string) =>
-    onChange(current.current.map((block) => (block.id === id ? { ...block, text } : block)));
+    onChange(blocks.map((block) => (block.id === id ? { ...block, text } : block)));
+  const setLevel = (id: string, level: number) =>
+    onChange(blocks.map((item) => (item.id === id ? { ...item, level } : item)));
+  const remove = (id: string) => onChange(blocks.filter((item) => item.id !== id));
   const move = (index: number, offset: number) => {
-    const next = [...current.current];
+    const next = [...blocks];
     [next[index], next[index + offset]] = [next[index + offset], next[index]];
     onChange(next);
   };
@@ -181,7 +182,7 @@ const DocumentEditor = forwardRef<DocumentEditorHandle, Props>(function Document
           html: string,
           label: string,
           kind: Block["kind"] = block.kind,
-          onChange = (text: string) => update(block.id, text),
+          onChange?: (text: string) => void,
         ) => (
           <EditableField
             value={value}
@@ -189,7 +190,7 @@ const DocumentEditor = forwardRef<DocumentEditorHandle, Props>(function Document
             kind={kind}
             label={label}
             disabled={disabled}
-            onChange={onChange}
+            onChange={onChange ?? ((text) => update(block.id, text))}
             onSelect={select}
           />
         );
@@ -228,7 +229,7 @@ const DocumentEditor = forwardRef<DocumentEditorHandle, Props>(function Document
                 className="icon-button"
                 aria-label={`Remove block ${index + 1}`}
                 disabled={disabled}
-                onClick={() => onChange(current.current.filter((item) => item.id !== block.id))}
+                onClick={() => remove(block.id)}
               >
                 <Trash2 size={14} />
               </button>
@@ -317,15 +318,7 @@ const DocumentEditor = forwardRef<DocumentEditorHandle, Props>(function Document
                   aria-label={`Heading ${index + 1} level`}
                   value={block.level || 2}
                   disabled={disabled}
-                  onChange={(event) =>
-                    onChange(
-                      current.current.map((item) =>
-                        item.id === block.id
-                          ? { ...item, level: Number(event.target.value) }
-                          : item,
-                      ),
-                    )
-                  }
+                  onChange={(event) => setLevel(block.id, Number(event.target.value))}
                 >
                   <option value={2}>H2</option>
                   <option value={3}>H3</option>

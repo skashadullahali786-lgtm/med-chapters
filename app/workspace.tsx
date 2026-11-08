@@ -3,6 +3,8 @@
 import { brandName } from "@/lib/brand";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight, Bookmark, ChevronDown, Moon, Search, Sun, X } from "lucide-react";
 import { seed, subjects, type Article } from "@/lib/content";
 import {
@@ -18,7 +20,8 @@ import ArticleReader from "./ui/article-reader";
 import Editorial from "./ui/editorial";
 import EarDiagram from "./ui/ear-diagram";
 import RevisionWorkspace from "./ui/revision";
-import { readReadingPosition } from "@/lib/reading-position";
+import { useReadingPosition } from "@/lib/reading-position";
+import { useStoredValue, writeStoredValue } from "@/lib/client-state";
 import { searchScore, relatedTopics } from "@/lib/search";
 
 type View = "library" | "saved" | "revision" | "admin";
@@ -29,25 +32,41 @@ const navigation: { id: View; title: string }[] = [
   { id: "admin", title: "Manage" },
 ];
 
+const themeKey = "pg-theme";
+
+function isView(value: string | undefined): value is View {
+  return navigation.some((item) => item.id === value);
+}
+
 export default function Workspace({
   user,
   initialArticle,
+  initialView,
+  initialSubject,
+  initialSystem,
 }: {
   user: string | null;
   initialArticle?: Article;
+  /** Search parameters read on the server, so the first render already matches the URL. */
+  initialView?: string;
+  initialSubject?: string;
+  initialSystem?: string;
 }) {
-  const [view, setView] = useState<View>("library");
+  const startSubject =
+    initialSubject && subjects.includes(initialSubject) ? initialSubject : undefined;
+  const router = useRouter();
+  const [view, setView] = useState<View>(isView(initialView) ? initialView : "library");
   const [rows, setRows] = useState<Article[]>([]);
   const [published, setPublished] = useState<Article[]>([]);
   const [progress, setProgress] = useState<ProgressMap>({});
-  const [readingPosition, setReadingPosition] =
-    useState<ReturnType<typeof readReadingPosition>>(null);
+  const readingPosition = useReadingPosition();
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState<string[] | null>(null);
   const [expandedTopics, setExpandedTopics] = useState<string[] | null>(null);
-  const [subject, setSubject] = useState("All subjects");
-  const [system, setSystem] = useState("");
-  const [dark, setDark] = useState(false);
+  const [subject, setSubject] = useState(startSubject ?? "All subjects");
+  const [system, setSystem] = useState(startSubject ? initialSystem || "" : "");
+  const dark = useStoredValue(themeKey) === "dark";
+  const setDark = (next: boolean) => writeStoredValue(themeKey, next ? "dark" : "light");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -61,43 +80,39 @@ export default function Workspace({
     noticeTimer.current = setTimeout(() => setNotice(""), 6000);
   }, []);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const [articles, savedProgress, reviewed] = await Promise.all([
+  // State is only set in promise callbacks, so the mount effect below can call this directly.
+  const fetchLibrary = useCallback(
+    () =>
+      Promise.all([
         user ? request<Article[]>("/api/library") : Promise.resolve([]),
         user ? request<StudyProgress[]>("/api/progress") : Promise.resolve([]),
         user ? request<Article[]>("/api/library?view=published") : Promise.resolve([]),
-      ]);
-      setRows(articles);
-      setPublished(reviewed);
-      setProgress(Object.fromEntries(savedProgress.map((item) => [item.slug, item])));
-    } catch (failure) {
-      setError(message(failure));
-    } finally {
-      setLoading(false);
-    }
-  }, [user]);
+      ])
+        .then(
+          ([articles, savedProgress, reviewed]) => {
+            setRows(articles);
+            setPublished(reviewed);
+            setProgress(Object.fromEntries(savedProgress.map((item) => [item.slug, item])));
+          },
+          (failure) => setError(message(failure)),
+        )
+        .finally(() => setLoading(false)),
+    [user],
+  );
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    await fetchLibrary();
+  }, [fetchLibrary]);
 
   useEffect(() => {
-    void load();
-    setReadingPosition(readReadingPosition());
-    try {
-      setDark(localStorage.getItem("pg-theme") === "dark");
-    } catch {
-      /* Storage is optional. */
-    }
+    void fetchLibrary();
     return () => clearTimeout(noticeTimer.current);
-  }, [load]);
+  }, [fetchLibrary]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    try {
-      localStorage.setItem("pg-theme", dark ? "dark" : "light");
-    } catch {
-      /* Storage is optional. */
-    }
   }, [dark]);
 
   useEffect(() => {
@@ -105,7 +120,7 @@ export default function Workspace({
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         if (initialArticle) {
-          window.location.href = "/?search=1";
+          router.push("/?search=1");
           return;
         }
         setView("library");
@@ -115,11 +130,11 @@ export default function Workspace({
     window.addEventListener("keydown", shortcut);
     if (new URLSearchParams(window.location.search).has("search")) search.current?.focus();
     return () => window.removeEventListener("keydown", shortcut);
-  }, [initialArticle]);
+  }, [initialArticle, router]);
 
   function navigate(next: View) {
     if (initialArticle) {
-      window.location.href = "/?view=" + next;
+      router.push("/?view=" + next);
       return;
     }
     window.history.replaceState(null, "", next === "library" ? "/" : "/?view=" + next);
@@ -130,16 +145,6 @@ export default function Workspace({
     setSubject("All subjects");
     setSystem("");
   }
-
-  useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("view");
-    if (navigation.some((item) => item.id === requested)) setView(requested as View);
-    const selectedSubject = new URLSearchParams(window.location.search).get("subject");
-    if (selectedSubject && subjects.includes(selectedSubject)) {
-      setSubject(selectedSubject);
-      setSystem(new URLSearchParams(window.location.search).get("system") || "");
-    }
-  }, []);
 
   function filterSubject(nextSubject: string, nextSystem = "") {
     setExpanded(null);
@@ -246,12 +251,22 @@ export default function Workspace({
         Skip to content
       </a>
       <header className="app-header">
-        <a className="brand" href="/">
+        <Link
+          className="brand"
+          href="/"
+          onClick={(event) => {
+            // Already on the library page: reset the view in place instead of navigating.
+            if (initialArticle || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+              return;
+            event.preventDefault();
+            navigate("library");
+          }}
+        >
           <span className="brand-mark" aria-hidden="true">
             <img src="/med-chapters.png" width={56} height={56} alt="" />
           </span>
           {brandName}
-        </a>
+        </Link>
         <nav aria-label="Main navigation">
           {navigation.map((item) => (
             <button

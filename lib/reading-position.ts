@@ -1,17 +1,15 @@
+import { readStoredValue, useStoredValue, writeStoredValue } from "@/lib/client-state";
+
 const key = "med-chapters:reading-position";
 type Position = { slug: string; section: string; version?: number };
 
 export function saveReadingPosition(position: Position) {
-  try {
-    localStorage.setItem(key, JSON.stringify(position));
-  } catch {
-    /* Storage is optional. */
-  }
+  writeStoredValue(key, JSON.stringify(position));
 }
 
-export function readReadingPosition(): Position | null {
+function parseReadingPosition(stored: string | null): Position | null {
   try {
-    const value = JSON.parse(localStorage.getItem(key) ?? "null");
+    const value = JSON.parse(stored ?? "null");
     return value &&
       typeof value.slug === "string" &&
       /^[a-z0-9-]+$/.test(value.slug) &&
@@ -26,4 +24,13 @@ export function readReadingPosition(): Position | null {
   } catch {
     return null;
   }
+}
+
+export function readReadingPosition(): Position | null {
+  return parseReadingPosition(readStoredValue(key));
+}
+
+/** Last saved reading position; null on the server and during hydration. */
+export function useReadingPosition(): Position | null {
+  return parseReadingPosition(useStoredValue(key));
 }
