@@ -15,6 +15,13 @@
       "when": 1793851905392,
       "tag": "0001_flaky_brood",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1794142343883,
+      "tag": "0002_add_query_indexes",
+      "breakpoints": true
     }
   ]
 }
