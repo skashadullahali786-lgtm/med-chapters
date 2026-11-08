@@ -1,4 +1,4 @@
-import { createRemoteJWKSet, jwtVerify } from 'jose';
+import { createRemoteJWKSet, jwtVerify } from "jose";
 
 type AccessSettings = {
   MED_ACCESS_ISSUER?: string;
@@ -11,25 +11,31 @@ let keySource: { issuer: string; keys: ReturnType<typeof createRemoteJWKSet> } |
 export async function authenticateAccess(request: Request, settings: AccessSettings) {
   const issuer = settings.MED_ACCESS_ISSUER?.trim();
   const audience = settings.MED_ACCESS_AUDIENCE?.trim();
-  const editors = settings.MED_EDITOR_EMAILS?.split(',').map(email => email.trim().toLowerCase());
-  const assertion = request.headers.get('Cf-Access-Jwt-Assertion');
+  const editors = settings.MED_EDITOR_EMAILS?.split(",").map((email) => email.trim().toLowerCase());
+  const assertion = request.headers.get("Cf-Access-Jwt-Assertion");
 
-  if (!issuer || !/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer) ||
-      !audience || !editors?.some(Boolean) || !assertion) return null;
+  if (
+    !issuer ||
+    !/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer) ||
+    !audience ||
+    !editors?.some(Boolean) ||
+    !assertion
+  )
+    return null;
 
   try {
     if (keySource?.issuer !== issuer) {
-      keySource = { issuer, keys: createRemoteJWKSet(new URL('/cdn-cgi/access/certs', issuer)) };
+      keySource = { issuer, keys: createRemoteJWKSet(new URL("/cdn-cgi/access/certs", issuer)) };
     }
     const { payload } = await jwtVerify(assertion, keySource.keys, {
       issuer,
       audience,
-      algorithms: ['RS256'],
-      requiredClaims: ['exp', 'iat', 'sub'],
+      algorithms: ["RS256"],
+      requiredClaims: ["exp", "iat", "sub"],
     });
-    const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : '';
+    const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
     if (!email || !editors.includes(email) || !payload.sub) return null;
-    return { email, userId: 'cloudflare-access:' + payload.sub };
+    return { email, userId: "cloudflare-access:" + payload.sub };
   } catch {
     return null;
   }

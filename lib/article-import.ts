@@ -1,8 +1,8 @@
-import { z } from 'zod';
-import { articleSchema, type Article } from './content';
-import { parseBlocks } from './blocks';
-import type { ArticleEvidence } from './article-evidence';
-import { topicStructure } from './note-format';
+import { z } from "zod";
+import { articleSchema, type Article } from "./content";
+import { parseBlocks } from "./blocks";
+import type { ArticleEvidence } from "./article-evidence";
+import { topicStructure } from "./note-format";
 
 export const articleImportV1 = z.object({
   schemaVersion: z.literal(1),
@@ -13,7 +13,7 @@ export function parseArticleImport(text: string): Article {
   const source = text.trim();
   const fencedJson = /^```(?:json)?\s*\n([\s\S]*?)\n```$/i.exec(source);
   const value: unknown = JSON.parse(fencedJson?.[1] ?? source);
-  if (value && typeof value === 'object' && 'schemaVersion' in value) {
+  if (value && typeof value === "object" && "schemaVersion" in value) {
     return articleImportV1.parse(value).article;
   }
   return articleSchema.parse(value);
@@ -34,10 +34,10 @@ export function articleQualityIssues(article: Article): string[] {
       }
     }
   };
-  checkCitations(article.body, 'Chapter');
-  checkCitations(article.summary, 'Summary');
-  article.pearls.forEach(text => checkCitations(text, 'Rapid recall'));
-  const normalize = (text: string) => text.trim().replace(/\s+/g, ' ').toLowerCase();
+  checkCitations(article.body, "Chapter");
+  checkCitations(article.summary, "Summary");
+  article.pearls.forEach((text) => checkCitations(text, "Rapid recall"));
+  const normalize = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase();
   article.mcqs.forEach((question, index) => {
     const label = `Question ${index + 1}`;
     const key = normalize(question.question);
@@ -46,7 +46,14 @@ export function articleQualityIssues(article: Article): string[] {
     if (new Set(question.options.map(normalize)).size !== 4) {
       issues.add(`${label} has duplicate options.`);
     }
-    for (const text of [question.question, ...question.options, ...question.explanations, question.clue, question.trap, question.takeaway]) {
+    for (const text of [
+      question.question,
+      ...question.options,
+      ...question.explanations,
+      question.clue,
+      question.trap,
+      question.takeaway,
+    ]) {
       checkCitations(text, label);
     }
   });
@@ -58,96 +65,223 @@ export function articleQualityIssues(article: Article): string[] {
     cardFronts.add(key);
     checkCitations(card.front, label);
     checkCitations(card.back, label);
-    if ([card.front, card.back].some(text => text.includes('[citation needed]'))) {
+    if ([card.front, card.back].some((text) => text.includes("[citation needed]"))) {
       issues.add(`${label} needs a citation.`);
     }
   });
   for (const block of parseBlocks(article.body)) {
-    if (block.kind === 'table') {
-      const rows = block.text.split('\n').map(row => row.split('\t'));
-      if (rows.length < 2 || rows[0].length < 2 || rows.some(row => row.length !== rows[0].length)) {
-        issues.add('A comparison table needs a header and equally sized rows with at least two columns.');
+    if (block.kind === "table") {
+      const rows = block.text.split("\n").map((row) => row.split("\t"));
+      if (
+        rows.length < 2 ||
+        rows[0].length < 2 ||
+        rows.some((row) => row.length !== rows[0].length)
+      ) {
+        issues.add(
+          "A comparison table needs a header and equally sized rows with at least two columns.",
+        );
       }
     }
   }
   const placeholders = /\[(?:citation needed|source needed|verify|unverified)\]|\b(?:TODO|TBD)\b/i;
-  if ([article.body, article.summary, ...article.pearls, ...(article.flashcards??[]).flatMap(card=>[card.front,card.back]), ...article.mcqs.flatMap(q => [q.question, ...q.options, ...q.explanations, q.clue, q.trap, q.takeaway])].some(text => placeholders.test(text))) {
-    issues.add('Resolve unsupported claims and citation placeholders before publishing.');
+  if (
+    [
+      article.body,
+      article.summary,
+      ...article.pearls,
+      ...(article.flashcards ?? []).flatMap((card) => [card.front, card.back]),
+      ...article.mcqs.flatMap((q) => [
+        q.question,
+        ...q.options,
+        ...q.explanations,
+        q.clue,
+        q.trap,
+        q.takeaway,
+      ]),
+    ].some((text) => placeholders.test(text))
+  ) {
+    issues.add("Resolve unsupported claims and citation placeholders before publishing.");
   }
   const sources = new Set<string>();
   article.references.forEach((reference, index) => {
-    if (/example\.(?:com|org)|verified-source|placeholder|citation needed/i.test(reference.url + ' ' + reference.title)) {
+    if (
+      /example\.(?:com|org)|verified-source|placeholder|citation needed/i.test(
+        reference.url + " " + reference.title,
+      )
+    ) {
       issues.add(`Reference ${index + 1} contains placeholder metadata.`);
     }
-    const key = reference.url.replace(/\/$/, '').toLowerCase();
+    const key = reference.url.replace(/\/$/, "").toLowerCase();
     if (sources.has(key)) issues.add(`Reference ${index + 1} repeats an earlier source URL.`);
     sources.add(key);
   });
   return [...issues];
 }
 
-const normalizedClaim = (text: string) => text.replace(/^\s*(?:>\s*)?(?:[-*]|\d+\.)?\s*/, '').replace(/\[\d+\]|\*/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+const normalizedClaim = (text: string) =>
+  text
+    .replace(/^\s*(?:>\s*)?(?:[-*]|\d+\.)?\s*/, "")
+    .replace(/\[\d+\]|\*/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
 export function priorityClinicalClaims(article: Article) {
-  const priority = /\b\d+(?:\.\d+)?\s*(?:mg|mcg|µg|g|kg|mL|IU|units?|mmHg|mmol\/L)\b|\b(?:diagnostic criteria|contraindicat\w*|first.line|treatment algorithm|management algorithm)\b/i;
+  const priority =
+    /\b\d+(?:\.\d+)?\s*(?:mg|mcg|µg|g|kg|mL|IU|units?|mmHg|mmol\/L)\b|\b(?:diagnostic criteria|contraindicat\w*|first.line|treatment algorithm|management algorithm)\b/i;
   const claims: string[] = [];
   let clinicalLevel: number | undefined;
-  for (const line of article.body.split('\n')) {
-    const heading=/^(#{1,3})\s+(.+)/.exec(line);
-    if(heading){
-      if(clinicalLevel!==undefined&&heading[1].length<=clinicalLevel)clinicalLevel=undefined;
-      if(/\b(?:management|treatment|diagnostic criteria|contraindications?|dosing|dosage|algorithm)\b/i.test(heading[2]))clinicalLevel??=heading[1].length;
+  for (const line of article.body.split("\n")) {
+    const heading = /^(#{1,3})\s+(.+)/.exec(line);
+    if (heading) {
+      if (clinicalLevel !== undefined && heading[1].length <= clinicalLevel)
+        clinicalLevel = undefined;
+      if (
+        /\b(?:management|treatment|diagnostic criteria|contraindications?|dosing|dosage|algorithm)\b/i.test(
+          heading[2],
+        )
+      )
+        clinicalLevel ??= heading[1].length;
       continue;
     }
-    const plain=line.replace(/\*/g,'');
-    const meaningful=plain.trim()&&!/^\s*(?:```|>\s*\[!|!\[|\|[\s|:-]+$)/.test(plain);
-    if(meaningful&&(clinicalLevel!==undefined||priority.test(plain)))claims.push(line);
+    const plain = line.replace(/\*/g, "");
+    const meaningful = plain.trim() && !/^\s*(?:```|>\s*\[!|!\[|\|[\s|:-]+$)/.test(plain);
+    if (meaningful && (clinicalLevel !== undefined || priority.test(plain))) claims.push(line);
   }
-  const texts=[article.summary,...article.pearls,...(article.flashcards??[]).flatMap(card=>[card.front,card.back]),...article.mcqs.flatMap(q=>[q.question,...q.options,...q.explanations,q.clue,q.trap,q.takeaway])];
-  claims.push(...texts.flatMap(text=>text.split('\n')).filter(line=>priority.test(line.replace(/\*/g,''))));
+  const texts = [
+    article.summary,
+    ...article.pearls,
+    ...(article.flashcards ?? []).flatMap((card) => [card.front, card.back]),
+    ...article.mcqs.flatMap((q) => [
+      q.question,
+      ...q.options,
+      ...q.explanations,
+      q.clue,
+      q.trap,
+      q.takeaway,
+    ]),
+  ];
+  claims.push(
+    ...texts
+      .flatMap((text) => text.split("\n"))
+      .filter((line) => priority.test(line.replace(/\*/g, ""))),
+  );
   return [...new Set(claims)];
 }
 
 export function clinicalEvidenceIssues(article: Article, evidence: ArticleEvidence) {
-  return priorityClinicalClaims(article).filter(claim => !evidence.some(entry =>
-    entry.status === 'Verified' && entry.source.trim() && entry.locator.trim() &&
-    normalizedClaim(entry.claim) === normalizedClaim(claim)
-  )).map(claim => `Priority clinical claim needs verified source evidence: ${claim.trim()}`);
+  return priorityClinicalClaims(article)
+    .filter(
+      (claim) =>
+        !evidence.some(
+          (entry) =>
+            entry.status === "Verified" &&
+            entry.source.trim() &&
+            entry.locator.trim() &&
+            normalizedClaim(entry.claim) === normalizedClaim(claim),
+        ),
+    )
+    .map((claim) => `Priority clinical claim needs verified source evidence: ${claim.trim()}`);
 }
 
-export type NoteFinding = { category: 'Structure' | 'Coverage' | 'Repetition' | 'References' | 'Medical review' | 'Illustrations' | 'Practice'; message: string };
+export type NoteFinding = {
+  category:
+    | "Structure"
+    | "Coverage"
+    | "Repetition"
+    | "References"
+    | "Medical review"
+    | "Illustrations"
+    | "Practice";
+  message: string;
+};
 export function articleReviewFindings(article: Article): NoteFinding[] {
   const findings: NoteFinding[] = [];
-  const add = (category: NoteFinding['category'], message: string) => findings.push({ category, message });
+  const add = (category: NoteFinding["category"], message: string) =>
+    findings.push({ category, message });
   const blocks = parseBlocks(article.body);
-  const headings = blocks.filter(block => block.kind === 'heading' && block.level !== 3);
-  if (!headings.length) add('Structure', 'Add H2 sections for distinct concepts.');
-  else if (headings.some((block, index) => !new RegExp('^' + (index + 1) + '[.)]\\s').test(block.text))) add('Structure', 'Use sequential numbered H2 sections; existing content is preserved.');
-  const prose = blocks.filter(block => block.kind === 'paragraph').map(block => block.text);
-  const bullets = blocks.filter(block => block.kind === 'list' || block.kind === 'ordered').flatMap(block => block.text.split('\n'));
+  const headings = blocks.filter((block) => block.kind === "heading" && block.level !== 3);
+  if (!headings.length) add("Structure", "Add H2 sections for distinct concepts.");
+  else if (
+    headings.some((block, index) => !new RegExp("^" + (index + 1) + "[.)]\\s").test(block.text))
+  )
+    add("Structure", "Use sequential numbered H2 sections; existing content is preserved.");
+  const prose = blocks.filter((block) => block.kind === "paragraph").map((block) => block.text);
+  const bullets = blocks
+    .filter((block) => block.kind === "list" || block.kind === "ordered")
+    .flatMap((block) => block.text.split("\n"));
   const words = (text: string) => text.trim().split(/\s+/).length;
-  if (prose.some(text => words(text) > 60)) add('Structure', 'Consider meaningful nested bullets for long paragraphs; retain clinical qualifiers.');
+  if (prose.some((text) => words(text) > 60))
+    add(
+      "Structure",
+      "Consider meaningful nested bullets for long paragraphs; retain clinical qualifiers.",
+    );
   const bulletWords = bullets.reduce((sum, text) => sum + words(text), 0);
   const proseWords = prose.reduce((sum, text) => sum + words(text), 0);
-  if (bulletWords + proseWords > 40 && bulletWords / (bulletWords + proseWords) < 0.8) add('Structure', 'Most prose is not point-wise yet. Prefer bullets where appropriate; tables and callouts are assessed separately.');
+  if (bulletWords + proseWords > 40 && bulletWords / (bulletWords + proseWords) < 0.8)
+    add(
+      "Structure",
+      "Most prose is not point-wise yet. Prefer bullets where appropriate; tables and callouts are assessed separately.",
+    );
   const seen = new Set<string>();
   for (const text of [...prose, ...bullets]) {
     const key = normalizedClaim(text);
-    if (key.length > 20 && seen.has(key)) { add('Repetition', 'Repeated passages or bullets need editorial review.'); break; }
+    if (key.length > 20 && seen.has(key)) {
+      add("Repetition", "Repeated passages or bullets need editorial review.");
+      break;
+    }
     seen.add(key);
   }
-  if (article.pearls.length < 5 || article.pearls.length > 8) add('Coverage', 'Prefer 5–8 distinct, supported Rapid Recall points.');
-  if (article.mcqs.length < 3 || article.mcqs.length > 5) add('Practice', 'Prefer 3–5 original questions covering distinct objectives.');
-  add('Coverage', 'Confirm essential topic-specific concepts against the retrieved sources; structural checks cannot determine completeness.');
-  add('Coverage', topicStructure(article.subject, article.topic));
-  if (!article.references.length) add('References', 'No references supplied. Add verified metadata and claim-level support.');
-  else add('References', 'Source links and numbered citations still require claim-level verification; metadata alone is not evidence.');
-  const uncited = blocks.filter(block => ['list', 'ordered', 'paragraph', 'table', 'flow', 'clinical', 'trap', 'pearl', 'detail'].includes(block.kind) && !/\[\d+\]/.test(block.text));
-  if (uncited.length) add('References', `${uncited.length} educational blocks have no numbered citations. Check their source support, including any claims relying on an adjacent citation.`);
-  for (const claim of priorityClinicalClaims(article)) add('Medical review', claim.trim());
-  add('Medical review', 'Human review must resolve accuracy, contradictions, outdated guidance and ambiguous answers. No automated medical approval.');
-  const illustrations = blocks.filter(block => ['image', 'flow'].includes(block.kind));
-  if (!illustrations.length) add('Illustrations', 'Consider 1–3 original visuals where they improve learning; missing images do not justify invented content.');
-  if (blocks.some(block => block.kind === 'image' && !block.caption?.trim())) add('Illustrations', 'Add descriptive alt text and check image labels, placement and reuse rights.');
+  if (article.pearls.length < 5 || article.pearls.length > 8)
+    add("Coverage", "Prefer 5–8 distinct, supported Rapid Recall points.");
+  if (article.mcqs.length < 3 || article.mcqs.length > 5)
+    add("Practice", "Prefer 3–5 original questions covering distinct objectives.");
+  add(
+    "Coverage",
+    "Confirm essential topic-specific concepts against the retrieved sources; structural checks cannot determine completeness.",
+  );
+  add("Coverage", topicStructure(article.subject, article.topic));
+  if (!article.references.length)
+    add("References", "No references supplied. Add verified metadata and claim-level support.");
+  else
+    add(
+      "References",
+      "Source links and numbered citations still require claim-level verification; metadata alone is not evidence.",
+    );
+  const uncited = blocks.filter(
+    (block) =>
+      [
+        "list",
+        "ordered",
+        "paragraph",
+        "table",
+        "flow",
+        "clinical",
+        "trap",
+        "pearl",
+        "detail",
+      ].includes(block.kind) && !/\[\d+\]/.test(block.text),
+  );
+  if (uncited.length)
+    add(
+      "References",
+      `${uncited.length} educational blocks have no numbered citations. Check their source support, including any claims relying on an adjacent citation.`,
+    );
+  for (const claim of priorityClinicalClaims(article)) add("Medical review", claim.trim());
+  add(
+    "Medical review",
+    "Human review must resolve accuracy, contradictions, outdated guidance and ambiguous answers. No automated medical approval.",
+  );
+  const illustrations = blocks.filter((block) => ["image", "flow"].includes(block.kind));
+  if (!illustrations.length)
+    add(
+      "Illustrations",
+      "Consider 1–3 original visuals where they improve learning; missing images do not justify invented content.",
+    );
+  if (blocks.some((block) => block.kind === "image" && !block.caption?.trim()))
+    add(
+      "Illustrations",
+      "Add descriptive alt text and check image labels, placement and reuse rights.",
+    );
   return findings;
 }
 
@@ -163,6 +297,17 @@ export function parseMarkdownArticle(text: string): Partial<Article> {
   const title = /^#\s+(.+?)\s*$/m.exec(text)?.[1];
   return {
     body: text,
-    ...(title ? { title, slug: title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 120).replace(/-$/, '') } : {}),
+    ...(title
+      ? {
+          title,
+          slug: title
+            .toLowerCase()
+            .normalize("NFKD")
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-|-$/g, "")
+            .slice(0, 120)
+            .replace(/-$/, ""),
+        }
+      : {}),
   };
 }

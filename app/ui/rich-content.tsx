@@ -1,59 +1,261 @@
-'use client';
+"use client";
 
-import { Fragment, useState, type MouseEvent, type ReactNode } from 'react';
-import { parseBlocks, nestedListItems, isCallout, calloutLabels, safeImage, safeLink, type Block, type ListItem } from '@/lib/blocks';
+import { Fragment, useState, type MouseEvent, type ReactNode } from "react";
+import {
+  parseBlocks,
+  nestedListItems,
+  isCallout,
+  calloutLabels,
+  safeImage,
+  safeLink,
+  type Block,
+  type ListItem,
+} from "@/lib/blocks";
 
-import NoteImage from './note-image';
-import { noteSections } from '@/lib/note-sections';
+import NoteImage from "./note-image";
+import { noteSections } from "@/lib/note-sections";
 
-type Props = { collapsible?: boolean; explanation?: 'high-yield' | 'detailed'; body: string; references: number; onCite?: (event:MouseEvent<HTMLAnchorElement>,id:string)=>void; afterBlock?: (block:Block,index:number,blocks:Block[])=>ReactNode };
-export function Inline({ text, references, onCite }: { text:string; references:number; onCite?:Props['onCite'] }) {
- return <>{text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\)|\[\d+\])/g).map((part,index)=>{
- const citation=/^\[(\d+)\]$/.exec(part);if(citation){const n=Number(citation[1]);return n>0&&n<=references?<a className="inline-citation" key={index} href={'#reference-'+n} aria-label={'Reference '+n} onClick={event=>onCite?.(event,'reference-'+n)}>{part}</a>:part;}
- const link=/^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);if(link&&safeLink(link[2]))return <a key={index} href={link[2]} target={link[2].startsWith('https:')?'_blank':undefined} rel="noopener noreferrer">{link[1]}</a>;
- if(part.startsWith('**')&&part.endsWith('**'))return <strong key={index}>{<Inline text={part.slice(2,-2)} references={references} onCite={onCite}/>}</strong>;
- if(part.startsWith('*')&&part.endsWith('*'))return <em key={index}>{<Inline text={part.slice(1,-1)} references={references} onCite={onCite}/>}</em>;
- return part;
- })}</>;
+type Props = {
+  collapsible?: boolean;
+  explanation?: "high-yield" | "detailed";
+  body: string;
+  references: number;
+  onCite?: (event: MouseEvent<HTMLAnchorElement>, id: string) => void;
+  afterBlock?: (block: Block, index: number, blocks: Block[]) => ReactNode;
+};
+export function Inline({
+  text,
+  references,
+  onCite,
+}: {
+  text: string;
+  references: number;
+  onCite?: Props["onCite"];
+}) {
+  return (
+    <>
+      {text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\)|\[\d+\])/g).map((part, index) => {
+        const citation = /^\[(\d+)\]$/.exec(part);
+        if (citation) {
+          const n = Number(citation[1]);
+          return n > 0 && n <= references ? (
+            <a
+              className="inline-citation"
+              key={index}
+              href={"#reference-" + n}
+              aria-label={"Reference " + n}
+              onClick={(event) => onCite?.(event, "reference-" + n)}
+            >
+              {part}
+            </a>
+          ) : (
+            part
+          );
+        }
+        const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
+        if (link && safeLink(link[2]))
+          return (
+            <a
+              key={index}
+              href={link[2]}
+              target={link[2].startsWith("https:") ? "_blank" : undefined}
+              rel="noopener noreferrer"
+            >
+              {link[1]}
+            </a>
+          );
+        if (part.startsWith("**") && part.endsWith("**"))
+          return (
+            <strong key={index}>
+              {<Inline text={part.slice(2, -2)} references={references} onCite={onCite} />}
+            </strong>
+          );
+        if (part.startsWith("*") && part.endsWith("*"))
+          return (
+            <em key={index}>
+              {<Inline text={part.slice(1, -1)} references={references} onCite={onCite} />}
+            </em>
+          );
+        return part;
+      })}
+    </>
+  );
 }
-function renderList(items: ListItem[], tag: 'ol' | 'ul', inline: (text: string) => ReactNode) {
- const List = tag;
- return <List>{items.map((item, index) => <li key={index}>{inline(item.text)}
-   {item.children.length > 0 && renderList(item.children, tag, inline)}
- </li>)}</List>;
+function renderList(items: ListItem[], tag: "ol" | "ul", inline: (text: string) => ReactNode) {
+  const List = tag;
+  return (
+    <List>
+      {items.map((item, index) => (
+        <li key={index}>
+          {inline(item.text)}
+          {item.children.length > 0 && renderList(item.children, tag, inline)}
+        </li>
+      ))}
+    </List>
+  );
 }
 
-export default function RichContent({body,references,onCite,afterBlock,collapsible=false,explanation='high-yield'}:Props){
- const blocks=parseBlocks(body);
- const [closed,setClosed]=useState<string[]>([]);
- const sections=noteSections(blocks);
- const inline=(text:string)=><Inline text={text} references={references} onCite={onCite}/>;
- const renderBlock=(block:Block,index:number)=>{
- let content:ReactNode;
- if(block.kind==='heading')content=block.level===3?<h3 data-section id={block.anchor}>{inline(block.text)}</h3>:<h2 data-section id={block.anchor}>{inline(block.text)}</h2>;
- else if(block.kind==='list'||block.kind==='ordered')content=renderList(nestedListItems(block.text),block.kind==='ordered'?'ol':'ul',inline);
- else if(block.kind==='table'){const rows=block.text.split('\n').map(row=>row.split('\t'));content=<div className="table-scroll" role="region" aria-label="Comparison table" tabIndex={0}><table><thead><tr>{rows[0]?.map((cell,i)=><th scope="col" key={i}>{inline(cell)}</th>)}</tr></thead><tbody>{rows.slice(1).map((row,i)=><tr key={i}>{row.map((cell,j)=><td key={j}>{inline(cell)}</td>)}</tr>)}</tbody></table></div>;}
- else if(block.kind==='image')content=safeImage(block.source)?<NoteImage source={block.source!} caption={block.caption||'Medical illustration'}/>:<p>{block.caption||'Image unavailable'}</p>;
- else if(isCallout(block.kind)){
-  const contents=<RichContent body={block.text} references={references} onCite={onCite}/>;
-  content=block.kind==='detail'?<details className="note-explanation" open={explanation==='detailed'}><summary className="note-disclosure-label">Detailed explanation</summary>{contents}</details>:<aside className={'note-callout note-callout-'+block.kind} aria-label={calloutLabels[block.kind]}>
-   <strong>{calloutLabels[block.kind]}</strong>{contents}
-  </aside>;
- }
- else if(block.kind==='flow')content=<ol className="flowchart">{block.text.split('\n').filter(Boolean).map((step,i)=><li key={i}>{inline(step)}</li>)}</ol>;
- else content=<p>{inline(block.text)}</p>;
- return <Fragment key={block.id}>{content}{afterBlock?.(block,index,blocks)}</Fragment>;
- };
- if(!collapsible)return <div className="article-body compact_high_yield">{blocks.map(renderBlock)}</div>;
- const allClosed=sections.filter(section=>section.heading).every(section=>closed.includes(section.heading!.id));
- return <div className="article-body compact_high_yield">
-  {sections.some(section=>section.heading)&&<div className="note-section-tools"><button className="text-button" onClick={()=>setClosed(allClosed?[]:sections.flatMap(section=>section.heading?[section.heading.id]:[]))}>{allClosed?'Expand sections':'Collapse sections'}</button></div>}
-  {sections.map((section,position)=>section.heading?<details className="note-section" key={section.heading.id} open={!closed.includes(section.heading.id)} onToggle={event=>{
-    const isOpen=event.currentTarget.open;const id=section.heading!.id;
-    setClosed(current=>isOpen?current.filter(value=>value!==id):current.includes(id)?current:[...current,id]);
-   }}>
-    <summary><h2 data-section id={section.heading.anchor}>{/^\d+[.)]\s/.test(section.heading.text)?null:<span className="note-section-number" aria-hidden="true">{section.number}. </span>}{inline(section.heading.text)}</h2></summary>
-    <div className="note-section-content">{afterBlock?.(section.heading,section.start,blocks)}{section.entries.map(({block,index})=>renderBlock(block,index))}</div>
-   </details>:<Fragment key={'intro-'+position}>{section.entries.map(({block,index})=>renderBlock(block,index))}</Fragment>)}
- </div>;
+export default function RichContent({
+  body,
+  references,
+  onCite,
+  afterBlock,
+  collapsible = false,
+  explanation = "high-yield",
+}: Props) {
+  const blocks = parseBlocks(body);
+  const [closed, setClosed] = useState<string[]>([]);
+  const sections = noteSections(blocks);
+  const inline = (text: string) => <Inline text={text} references={references} onCite={onCite} />;
+  const renderBlock = (block: Block, index: number) => {
+    let content: ReactNode;
+    if (block.kind === "heading")
+      content =
+        block.level === 3 ? (
+          <h3 data-section id={block.anchor}>
+            {inline(block.text)}
+          </h3>
+        ) : (
+          <h2 data-section id={block.anchor}>
+            {inline(block.text)}
+          </h2>
+        );
+    else if (block.kind === "list" || block.kind === "ordered")
+      content = renderList(
+        nestedListItems(block.text),
+        block.kind === "ordered" ? "ol" : "ul",
+        inline,
+      );
+    else if (block.kind === "table") {
+      const rows = block.text.split("\n").map((row) => row.split("\t"));
+      content = (
+        <div className="table-scroll" role="region" aria-label="Comparison table" tabIndex={0}>
+          <table>
+            <thead>
+              <tr>
+                {rows[0]?.map((cell, i) => (
+                  <th scope="col" key={i}>
+                    {inline(cell)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.slice(1).map((row, i) => (
+                <tr key={i}>
+                  {row.map((cell, j) => (
+                    <td key={j}>{inline(cell)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    } else if (block.kind === "image")
+      content = safeImage(block.source) ? (
+        <NoteImage source={block.source!} caption={block.caption || "Medical illustration"} />
+      ) : (
+        <p>{block.caption || "Image unavailable"}</p>
+      );
+    else if (isCallout(block.kind)) {
+      const contents = <RichContent body={block.text} references={references} onCite={onCite} />;
+      content =
+        block.kind === "detail" ? (
+          <details className="note-explanation" open={explanation === "detailed"}>
+            <summary className="note-disclosure-label">Detailed explanation</summary>
+            {contents}
+          </details>
+        ) : (
+          <aside
+            className={"note-callout note-callout-" + block.kind}
+            aria-label={calloutLabels[block.kind]}
+          >
+            <strong>{calloutLabels[block.kind]}</strong>
+            {contents}
+          </aside>
+        );
+    } else if (block.kind === "flow")
+      content = (
+        <ol className="flowchart">
+          {block.text
+            .split("\n")
+            .filter(Boolean)
+            .map((step, i) => (
+              <li key={i}>{inline(step)}</li>
+            ))}
+        </ol>
+      );
+    else content = <p>{inline(block.text)}</p>;
+    return (
+      <Fragment key={block.id}>
+        {content}
+        {afterBlock?.(block, index, blocks)}
+      </Fragment>
+    );
+  };
+  if (!collapsible)
+    return <div className="article-body compact_high_yield">{blocks.map(renderBlock)}</div>;
+  const allClosed = sections
+    .filter((section) => section.heading)
+    .every((section) => closed.includes(section.heading!.id));
+  return (
+    <div className="article-body compact_high_yield">
+      {sections.some((section) => section.heading) && (
+        <div className="note-section-tools">
+          <button
+            className="text-button"
+            onClick={() =>
+              setClosed(
+                allClosed
+                  ? []
+                  : sections.flatMap((section) => (section.heading ? [section.heading.id] : [])),
+              )
+            }
+          >
+            {allClosed ? "Expand sections" : "Collapse sections"}
+          </button>
+        </div>
+      )}
+      {sections.map((section, position) =>
+        section.heading ? (
+          <details
+            className="note-section"
+            key={section.heading.id}
+            open={!closed.includes(section.heading.id)}
+            onToggle={(event) => {
+              const isOpen = event.currentTarget.open;
+              const id = section.heading!.id;
+              setClosed((current) =>
+                isOpen
+                  ? current.filter((value) => value !== id)
+                  : current.includes(id)
+                    ? current
+                    : [...current, id],
+              );
+            }}
+          >
+            <summary>
+              <h2 data-section id={section.heading.anchor}>
+                {/^\d+[.)]\s/.test(section.heading.text) ? null : (
+                  <span className="note-section-number" aria-hidden="true">
+                    {section.number}.{" "}
+                  </span>
+                )}
+                {inline(section.heading.text)}
+              </h2>
+            </summary>
+            <div className="note-section-content">
+              {afterBlock?.(section.heading, section.start, blocks)}
+              {section.entries.map(({ block, index }) => renderBlock(block, index))}
+            </div>
+          </details>
+        ) : (
+          <Fragment key={"intro-" + position}>
+            {section.entries.map(({ block, index }) => renderBlock(block, index))}
+          </Fragment>
+        ),
+      )}
+    </div>
+  );
 }

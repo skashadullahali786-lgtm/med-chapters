@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { parseBlocks } from '@/lib/blocks';
-import { evidenceStatuses, type ArticleEvidence } from '@/lib/article-evidence';
-import type { Article } from '@/lib/content';
-import { articleReviewFindings, clinicalEvidenceIssues } from '@/lib/article-import';
+import { useState } from "react";
+import { parseBlocks } from "@/lib/blocks";
+import { evidenceStatuses, type ArticleEvidence } from "@/lib/article-evidence";
+import type { Article } from "@/lib/content";
+import { articleReviewFindings, clinicalEvidenceIssues } from "@/lib/article-import";
 
 type Props = {
   article: Article;
@@ -17,81 +17,289 @@ type Props = {
   onRestore: () => void;
 };
 
-export default function ContentEnhancement({ article, articles, original, issues, evidence, onEvidenceChange, onBodyChange, onRestore }: Props) {
+export default function ContentEnhancement({
+  article,
+  articles,
+  original,
+  issues,
+  evidence,
+  onEvidenceChange,
+  onBodyChange,
+  onRestore,
+}: Props) {
   const [dismissed, setDismissed] = useState<string[]>([]);
   const blocks = parseBlocks(article.body);
-  const hasHeadings = blocks.some(block => block.kind === 'heading');
-  const repeated = [...new Set(blocks.filter(block => block.kind === 'paragraph')
-    .map(block => block.text.trim()).filter((text, index, all) => all.indexOf(text) < index))];
-  const priorities = [...new Set(article.body.split('\n').filter(line =>
-    /\b\d+(?:\.\d+)?\s*(?:mg|mcg|µg|g|mL|mmHg|mmol\/L)\b|\b(?:diagnostic criteria|contraindicat\w*|first.line|management|treatment algorithm)\b/i.test(line)
-  ))];
-  const related = articles.filter(item => item.status === 'published' && item.slug !== article.slug &&
-    item.subject === article.subject && item.system.toLowerCase() === article.system.toLowerCase()).slice(0, 3);
-  const suggestions = related.filter(item => !dismissed.includes(item.slug) &&
-    !article.body.includes('/topic/' + item.slug));
+  const hasHeadings = blocks.some((block) => block.kind === "heading");
+  const repeated = [
+    ...new Set(
+      blocks
+        .filter((block) => block.kind === "paragraph")
+        .map((block) => block.text.trim())
+        .filter((text, index, all) => all.indexOf(text) < index),
+    ),
+  ];
+  const priorities = [
+    ...new Set(
+      article.body
+        .split("\n")
+        .filter((line) =>
+          /\b\d+(?:\.\d+)?\s*(?:mg|mcg|µg|g|mL|mmHg|mmol\/L)\b|\b(?:diagnostic criteria|contraindicat\w*|first.line|management|treatment algorithm)\b/i.test(
+            line,
+          ),
+        ),
+    ),
+  ];
+  const related = articles
+    .filter(
+      (item) =>
+        item.status === "published" &&
+        item.slug !== article.slug &&
+        item.subject === article.subject &&
+        item.system.toLowerCase() === article.system.toLowerCase(),
+    )
+    .slice(0, 3);
+  const suggestions = related.filter(
+    (item) => !dismissed.includes(item.slug) && !article.body.includes("/topic/" + item.slug),
+  );
 
-  return <details className="structured-fields">
-    <summary>Enhance &amp; review</summary>
-    <ul>
-      <li>Structure · {hasHeadings ? 'Headings present' : 'Needs review · add headings for distinct concepts'}</li>
-      <li>Repetition · {repeated.length ? `Needs review · ${repeated.length} repeated passages` : 'No exact repeated paragraphs found'}</li>
-      <li>References · {article.references.length ? 'Confirm each citation supports the associated claim' : 'Needs review · no references supplied'}</li>
-      <li>Questions · {article.mcqs.length} added. Review clinical ambiguity and distractors.</li>
-      <li>Illustrations · {blocks.filter(block => block.kind === 'image' || block.kind === 'flow').length} added. Check labels, placement and reuse rights.</li>
-    </ul>
-    <ul className="note-review-findings">{[...articleReviewFindings(article).map(item => `${item.category} · ${item.message}`), ...clinicalEvidenceIssues(article, evidence)].map((finding,index) => <li key={index}>{finding}</li>)}</ul>
-    {issues.length > 0 && <ul>{issues.map(issue => <li key={issue}>{issue}</li>)}</ul>}
-    {repeated.length > 0 && <details><summary>Repeated passages</summary><ul>{repeated.map(text => <li key={text}>{text}</li>)}</ul></details>}
-    {priorities.length > 0 && <details><summary>Priority clinical review ({priorities.length})</summary>
-      <ul>{priorities.map(line => <li key={line}>{line}</li>)}</ul>
-    </details>}
-    {article.references.length > 0 && <details><summary>Reference lookup</summary><ul>
-      {article.references.map((reference, index) => <li key={index}>
-        [{index + 1}] {/^https:\/\//i.test(reference.url) ? <a href={reference.url} target="_blank" rel="noreferrer">{reference.title}</a> : <span>{reference.title} · Incomplete link</span>}
-        {' · '}<a href={reference.pmid ? 'https://pubmed.ncbi.nlm.nih.gov/' + reference.pmid + '/' :
-          reference.doi ? 'https://doi.org/' + encodeURIComponent(reference.doi) :
-          reference.isbn ? 'https://search.worldcat.org/search?q=' + encodeURIComponent('bn:' + reference.isbn) :
-          'https://pubmed.ncbi.nlm.nih.gov/?term=' + encodeURIComponent(reference.title)}
-          target="_blank" rel="noreferrer">Check metadata</a>
-      </li>)}
-    </ul></details>}
-    <details><summary>Claim evidence ({evidence.length})</summary>
-      {evidence.map((entry, index) => {
-        const update = (change: Partial<ArticleEvidence[number]>) =>
-          onEvidenceChange(evidence.map((item, position) => position === index ? { ...item, ...change } : item));
-        return <fieldset key={index} className="structured-fields">
-          <legend>Claim {index + 1}</legend>
-          <label>Claim<textarea value={entry.claim} maxLength={1000} onChange={event => update({ claim: event.target.value, status: 'Needs review' })} /></label>
+  return (
+    <details className="structured-fields">
+      <summary>Enhance &amp; review</summary>
+      <ul>
+        <li>
+          Structure ·{" "}
+          {hasHeadings ? "Headings present" : "Needs review · add headings for distinct concepts"}
+        </li>
+        <li>
+          Repetition ·{" "}
+          {repeated.length
+            ? `Needs review · ${repeated.length} repeated passages`
+            : "No exact repeated paragraphs found"}
+        </li>
+        <li>
+          References ·{" "}
+          {article.references.length
+            ? "Confirm each citation supports the associated claim"
+            : "Needs review · no references supplied"}
+        </li>
+        <li>Questions · {article.mcqs.length} added. Review clinical ambiguity and distractors.</li>
+        <li>
+          Illustrations ·{" "}
+          {blocks.filter((block) => block.kind === "image" || block.kind === "flow").length} added.
+          Check labels, placement and reuse rights.
+        </li>
+      </ul>
+      <ul className="note-review-findings">
+        {[
+          ...articleReviewFindings(article).map((item) => `${item.category} · ${item.message}`),
+          ...clinicalEvidenceIssues(article, evidence),
+        ].map((finding, index) => (
+          <li key={index}>{finding}</li>
+        ))}
+      </ul>
+      {issues.length > 0 && (
+        <ul>
+          {issues.map((issue) => (
+            <li key={issue}>{issue}</li>
+          ))}
+        </ul>
+      )}
+      {repeated.length > 0 && (
+        <details>
+          <summary>Repeated passages</summary>
+          <ul>
+            {repeated.map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {priorities.length > 0 && (
+        <details>
+          <summary>Priority clinical review ({priorities.length})</summary>
+          <ul>
+            {priorities.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {article.references.length > 0 && (
+        <details>
+          <summary>Reference lookup</summary>
+          <ul>
+            {article.references.map((reference, index) => (
+              <li key={index}>
+                [{index + 1}]{" "}
+                {/^https:\/\//i.test(reference.url) ? (
+                  <a href={reference.url} target="_blank" rel="noreferrer">
+                    {reference.title}
+                  </a>
+                ) : (
+                  <span>{reference.title} · Incomplete link</span>
+                )}
+                {" · "}
+                <a
+                  href={
+                    reference.pmid
+                      ? "https://pubmed.ncbi.nlm.nih.gov/" + reference.pmid + "/"
+                      : reference.doi
+                        ? "https://doi.org/" + encodeURIComponent(reference.doi)
+                        : reference.isbn
+                          ? "https://search.worldcat.org/search?q=" +
+                            encodeURIComponent("bn:" + reference.isbn)
+                          : "https://pubmed.ncbi.nlm.nih.gov/?term=" +
+                            encodeURIComponent(reference.title)
+                  }
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Check metadata
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <details>
+        <summary>Claim evidence ({evidence.length})</summary>
+        {evidence.map((entry, index) => {
+          const update = (change: Partial<ArticleEvidence[number]>) =>
+            onEvidenceChange(
+              evidence.map((item, position) =>
+                position === index ? { ...item, ...change } : item,
+              ),
+            );
+          return (
+            <fieldset key={index} className="structured-fields">
+              <legend>Claim {index + 1}</legend>
+              <label>
+                Claim
+                <textarea
+                  value={entry.claim}
+                  maxLength={1000}
+                  onChange={(event) =>
+                    update({ claim: event.target.value, status: "Needs review" })
+                  }
+                />
+              </label>
+              <div className="form-grid">
+                <label>
+                  Source
+                  <input
+                    value={entry.source}
+                    maxLength={500}
+                    onChange={(event) =>
+                      update({ source: event.target.value, status: "Needs review" })
+                    }
+                  />
+                </label>
+                <label>
+                  Page or section
+                  <input
+                    value={entry.locator}
+                    maxLength={500}
+                    onChange={(event) =>
+                      update({ locator: event.target.value, status: "Needs review" })
+                    }
+                  />
+                </label>
+                <label>
+                  Evidence status
+                  <select
+                    value={entry.status}
+                    onChange={(event) =>
+                      update({ status: event.target.value as ArticleEvidence[number]["status"] })
+                    }
+                  >
+                    {evidenceStatuses.map((status) => (
+                      <option
+                        key={status}
+                        disabled={
+                          status === "Verified" && (!entry.source.trim() || !entry.locator.trim())
+                        }
+                      >
+                        {status}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <button
+                className="secondary"
+                onClick={() =>
+                  onEvidenceChange(evidence.filter((_, position) => position !== index))
+                }
+              >
+                Remove claim
+              </button>
+            </fieldset>
+          );
+        })}
+        <button
+          className="secondary"
+          disabled={evidence.length >= 30}
+          onClick={() =>
+            onEvidenceChange([
+              ...evidence,
+              { claim: "", source: "", locator: "", status: "Needs review" },
+            ])
+          }
+        >
+          Add claim
+        </button>
+      </details>
+      {suggestions.length > 0 && (
+        <details>
+          <summary>Related chapters</summary>
+          {suggestions.map((item) => (
+            <div className="managed-article" key={item.slug}>
+              <span>{item.title}</span>
+              <div className="button-row">
+                <button
+                  className="secondary"
+                  onClick={() => {
+                    const title = item.title.replace(/[\[\]\n]/g, "");
+                    onBodyChange(
+                      article.body.trimEnd() + "\n\n[" + title + "](/topic/" + item.slug + ")",
+                    );
+                  }}
+                >
+                  Add link
+                </button>
+                <button
+                  className="secondary"
+                  onClick={() => setDismissed((current) => [...current, item.slug])}
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          ))}
+        </details>
+      )}
+      {original !== null && (
+        <details>
+          <summary>Compare with original import</summary>
           <div className="form-grid">
-            <label>Source<input value={entry.source} maxLength={500} onChange={event => update({ source: event.target.value, status: 'Needs review' })} /></label>
-            <label>Page or section<input value={entry.locator} maxLength={500} onChange={event => update({ locator: event.target.value, status: 'Needs review' })} /></label>
-            <label>Evidence status<select value={entry.status} onChange={event => update({ status: event.target.value as ArticleEvidence[number]['status'] })}>
-              {evidenceStatuses.map(status => <option key={status} disabled={status === 'Verified' && (!entry.source.trim() || !entry.locator.trim())}>{status}</option>)}
-            </select></label>
+            <label>
+              Original import
+              <textarea className="code-editor" value={original} readOnly />
+            </label>
+            <label>
+              Current chapter
+              <textarea
+                className="code-editor"
+                value={article.body}
+                onChange={(event) => onBodyChange(event.target.value)}
+              />
+            </label>
           </div>
-          <button className="secondary" onClick={() => onEvidenceChange(evidence.filter((_, position) => position !== index))}>Remove claim</button>
-        </fieldset>;
-      })}
-      <button className="secondary" disabled={evidence.length >= 30} onClick={() =>
-        onEvidenceChange([...evidence, { claim: '', source: '', locator: '', status: 'Needs review' }])}>Add claim</button>
+          <button className="secondary" onClick={onRestore}>
+            Restore original in editor
+          </button>
+        </details>
+      )}
     </details>
-    {suggestions.length > 0 && <details><summary>Related chapters</summary>{suggestions.map(item => <div className="managed-article" key={item.slug}>
-      <span>{item.title}</span>
-      <div className="button-row">
-        <button className="secondary" onClick={() => {
-          const title = item.title.replace(/[\[\]\n]/g, '');
-          onBodyChange(article.body.trimEnd() + '\n\n[' + title + '](/topic/' + item.slug + ')');
-        }}>Add link</button>
-        <button className="secondary" onClick={() => setDismissed(current => [...current, item.slug])}>Dismiss</button>
-      </div>
-    </div>)}</details>}
-    {original !== null && <details><summary>Compare with original import</summary>
-      <div className="form-grid">
-        <label>Original import<textarea className="code-editor" value={original} readOnly /></label>
-        <label>Current chapter<textarea className="code-editor" value={article.body} onChange={event => onBodyChange(event.target.value)} /></label>
-      </div>
-      <button className="secondary" onClick={onRestore}>Restore original in editor</button>
-    </details>}
-  </details>;
+  );
 }

@@ -1,16 +1,26 @@
-'use client';
+"use client";
 
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import { ArrowLeft, Bookmark, Check, ChevronRight, Download, Maximize2, MessageSquare, Minimize2, Play } from 'lucide-react';
-import type { Article } from '@/lib/content';
-import { message, post, statusLabel, type StudyProgress, type StudyUpdate } from '@/lib/client';
-import DiagramViewer from './diagram-viewer';
-import TopicNavigation, { libraryPath } from './topic-navigation';
-import RichContent, { Inline } from './rich-content';
-import ReadingControls from './reading-controls';
-import { parseBlocks, rapidRecallPlacement } from '@/lib/blocks';
-import { saveReadingPosition } from '@/lib/reading-position';
-import { downloadNotes } from '@/lib/offline';
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import {
+  ArrowLeft,
+  Bookmark,
+  Check,
+  ChevronRight,
+  Download,
+  Maximize2,
+  MessageSquare,
+  Minimize2,
+  Play,
+} from "lucide-react";
+import type { Article } from "@/lib/content";
+import { message, post, statusLabel, type StudyProgress, type StudyUpdate } from "@/lib/client";
+import DiagramViewer from "./diagram-viewer";
+import TopicNavigation, { libraryPath } from "./topic-navigation";
+import RichContent, { Inline } from "./rich-content";
+import ReadingControls from "./reading-controls";
+import { parseBlocks, rapidRecallPlacement } from "@/lib/blocks";
+import { saveReadingPosition } from "@/lib/reading-position";
+import { downloadNotes } from "@/lib/offline";
 
 type Props = {
   article: Article;
@@ -22,261 +32,732 @@ type Props = {
   onBack?: () => void;
   backLabel?: string;
   onProgress: (change: StudyUpdate) => Promise<void>;
-  onAttempt?: (answers: Record<number,number>, attempted: number[]) => Promise<void>;
-  notify?: (text:string)=>void;
+  onAttempt?: (answers: Record<number, number>, attempted: number[]) => Promise<void>;
+  notify?: (text: string) => void;
   signedIn?: boolean;
 };
 
-export default function ArticleReader({ article, progress, related, library, pending, preview, onBack, backLabel = 'Back to editor', onProgress, onAttempt, notify, signedIn }: Props) {
+export default function ArticleReader({
+  article,
+  progress,
+  related,
+  library,
+  pending,
+  preview,
+  onBack,
+  backLabel = "Back to editor",
+  onProgress,
+  onAttempt,
+  notify,
+  signedIn,
+}: Props) {
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
   const [retry, setRetry] = useState<number[] | null>(null);
   const [position, setPosition] = useState(0);
-  const [direction, setDirection] = useState<'forward' | 'backward'>('forward');
+  const [direction, setDirection] = useState<"forward" | "backward">("forward");
   const correctionRef = useRef<HTMLDetailsElement>(null);
   const articleRef = useRef<HTMLElement>(null);
   const questionHeading = useRef<HTMLLegendElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const [contentsOpen, setContentsOpen] = useState(false);
-  const [mode, setMode] = useState<'notes' | 'diagram'>('notes');
-  const [activeSection, setActiveSection] = useState('section-0');
-  const hasDiagram = article.slug === 'external-ear';
-  const [focus,setFocus]=useState(false);
-  const [downloadBusy,setDownloadBusy]=useState(false);
-  const [report,setReport]=useState('');
-  const [reportBusy,setReportBusy]=useState(false);
-  const [cardsBusy,setCardsBusy]=useState(false);
-  const [explanation,setExplanation]=useState<'high-yield'|'detailed'>('high-yield');
-  const [spacing,setSpacing]=useState<'compact'|'comfortable'>('compact');
+  const [mode, setMode] = useState<"notes" | "diagram">("notes");
+  const [activeSection, setActiveSection] = useState("section-0");
+  const hasDiagram = article.slug === "external-ear";
+  const [focus, setFocus] = useState(false);
+  const [downloadBusy, setDownloadBusy] = useState(false);
+  const [report, setReport] = useState("");
+  const [reportBusy, setReportBusy] = useState(false);
+  const [cardsBusy, setCardsBusy] = useState(false);
+  const [explanation, setExplanation] = useState<"high-yield" | "detailed">("high-yield");
+  const [spacing, setSpacing] = useState<"compact" | "comfortable">("compact");
 
   useEffect(() => {
     try {
-      const saved=JSON.parse(localStorage.getItem('med-chapters:note-view')??'{}');
-      if(saved.explanation==='detailed')setExplanation('detailed');
-      if(saved.spacing==='comfortable')setSpacing('comfortable');
-    } catch { /* Reading preferences are optional. */ }
+      const saved = JSON.parse(localStorage.getItem("med-chapters:note-view") ?? "{}");
+      if (saved.explanation === "detailed") setExplanation("detailed");
+      if (saved.spacing === "comfortable") setSpacing("comfortable");
+    } catch {
+      /* Reading preferences are optional. */
+    }
   }, []);
-  function notePreference(nextExplanation: typeof explanation,nextSpacing: typeof spacing) {
-    setExplanation(nextExplanation);setSpacing(nextSpacing);
-    try { localStorage.setItem('med-chapters:note-view',JSON.stringify({explanation:nextExplanation,spacing:nextSpacing})); } catch { /* Storage is optional. */ }
+  function notePreference(nextExplanation: typeof explanation, nextSpacing: typeof spacing) {
+    setExplanation(nextExplanation);
+    setSpacing(nextSpacing);
+    try {
+      localStorage.setItem(
+        "med-chapters:note-view",
+        JSON.stringify({ explanation: nextExplanation, spacing: nextSpacing }),
+      );
+    } catch {
+      /* Storage is optional. */
+    }
   }
 
-  useEffect(() => { setContentsOpen(window.matchMedia('(min-width: 951px)').matches); }, []);
+  useEffect(() => {
+    setContentsOpen(window.matchMedia("(min-width: 951px)").matches);
+  }, []);
 
   function jumpTo(event: MouseEvent<HTMLAnchorElement>, id: string) {
-    if (window.matchMedia('(max-width: 950px)').matches) setContentsOpen(false);
+    if (window.matchMedia("(max-width: 950px)").matches) setContentsOpen(false);
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    setMode('notes');
+    setMode("notes");
     setActiveSection(id);
-    if (!preview && /^section-\d+$/.test(id)) saveReadingPosition({ slug: article.slug, section: id, version: article.version });
+    if (!preview && /^section-\d+$/.test(id))
+      saveReadingPosition({ slug: article.slug, section: id, version: article.version });
     requestAnimationFrame(() => {
-      const target=document.getElementById(id);
-      let ancestor=target?.parentElement;
-      while(ancestor){if(ancestor instanceof HTMLDetailsElement)ancestor.open=true;ancestor=ancestor.parentElement;}
+      const target = document.getElementById(id);
+      let ancestor = target?.parentElement;
+      while (ancestor) {
+        if (ancestor instanceof HTMLDetailsElement) ancestor.open = true;
+        ancestor = ancestor.parentElement;
+      }
       target?.scrollIntoView();
-      window.history.replaceState(null, '', '#' + id);
+      window.history.replaceState(null, "", "#" + id);
     });
   }
 
-  const citedText = (text:string) => <Inline text={text} references={article.references.length} onCite={jumpTo}/>;
+  const citedText = (text: string) => (
+    <Inline text={text} references={article.references.length} onCite={jumpTo} />
+  );
   async function download() {
     setDownloadBusy(true);
-    try { await downloadNotes(article, document.querySelector<SVGSVGElement>('.reading .diagram-figure svg.ear')); notify?.('Offline notes downloaded.'); }
-    catch(error){notify?.(message(error));}finally{setDownloadBusy(false);}
+    try {
+      await downloadNotes(
+        article,
+        document.querySelector<SVGSVGElement>(".reading .diagram-figure svg.ear"),
+      );
+      notify?.("Offline notes downloaded.");
+    } catch (error) {
+      notify?.(message(error));
+    } finally {
+      setDownloadBusy(false);
+    }
   }
-  async function generateCards(){setCardsBusy(true);try{const result=await post<{count:number}>('/api/study',{action:'generate',slug:article.slug});notify?.(result.count?`${result.count} flashcards added.`:'Flashcards are already in your deck.');}catch(error){notify?.(message(error));}finally{setCardsBusy(false);}}
-  async function reportCorrection(){setReportBusy(true);try{await post('/api/corrections',{action:'report',slug:article.slug,message:report.trim()});setReport('');notify?.('Correction added to review queue.');}catch(error){notify?.(message(error));}finally{setReportBusy(false);}}
+  async function generateCards() {
+    setCardsBusy(true);
+    try {
+      const result = await post<{ count: number }>("/api/study", {
+        action: "generate",
+        slug: article.slug,
+      });
+      notify?.(
+        result.count ? `${result.count} flashcards added.` : "Flashcards are already in your deck.",
+      );
+    } catch (error) {
+      notify?.(message(error));
+    } finally {
+      setCardsBusy(false);
+    }
+  }
+  async function reportCorrection() {
+    setReportBusy(true);
+    try {
+      await post("/api/corrections", {
+        action: "report",
+        slug: article.slug,
+        message: report.trim(),
+      });
+      setReport("");
+      notify?.("Correction added to review queue.");
+    } catch (error) {
+      notify?.(message(error));
+    } finally {
+      setReportBusy(false);
+    }
+  }
 
   useEffect(() => {
-    if (mode !== 'notes') return;
-    const observer = new IntersectionObserver(entries => {
-      const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-      if (!visible[0]) return;
-      const section = visible[0].target.id;
-      setActiveSection(section);
-      if (!preview && /^section-\d+$/.test(section)) saveReadingPosition({ slug: article.slug, section, version: article.version });
-    }, { rootMargin: '-60px 0px -65% 0px' });
-    articleRef.current?.querySelectorAll('[data-section]').forEach(element => observer.observe(element));
+    if (mode !== "notes") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (!visible[0]) return;
+        const section = visible[0].target.id;
+        setActiveSection(section);
+        if (!preview && /^section-\d+$/.test(section))
+          saveReadingPosition({ slug: article.slug, section, version: article.version });
+      },
+      { rootMargin: "-60px 0px -65% 0px" },
+    );
+    articleRef.current
+      ?.querySelectorAll("[data-section]")
+      .forEach((element) => observer.observe(element));
     return () => observer.disconnect();
   }, [article.body, article.slug, article.version, mode, preview]);
   const noteBlocks = parseBlocks(article.body);
-  const headings = noteBlocks.filter(block => block.kind === 'heading');
+  const headings = noteBlocks.filter((block) => block.kind === "heading");
   const recallAfter = article.pearls.length > 0 ? rapidRecallPlacement(noteBlocks) : -1;
-  const flashcardCount = article.flashcards?.length || article.pearls.filter(pearl => pearl.trim()).length;
-  const addFlashcards = signedIn && !preview && article.status === 'published' && flashcardCount > 0 &&
-    <button className="secondary" disabled={cardsBusy} onClick={() => void generateCards()}>
-      Add {flashcardCount} {flashcardCount === 1 ? 'flashcard' : 'flashcards'} to Revision
-    </button>;
-  const recall = article.pearls.length > 0 && <section className="recall" id="recall" data-section={recallAfter < 0 ? true : undefined} aria-label={recallAfter >= 0 ? 'Rapid recall facts' : undefined}>
-    {recallAfter < 0 && <h2>Rapid recall</h2>}
-    <ul>{article.pearls.map((pearl, index) => <li key={index}>{citedText(pearl)}</li>)}</ul>
-    {addFlashcards}
-  </section>;
+  const flashcardCount =
+    article.flashcards?.length || article.pearls.filter((pearl) => pearl.trim()).length;
+  const addFlashcards = signedIn &&
+    !preview &&
+    article.status === "published" &&
+    flashcardCount > 0 && (
+      <button className="secondary" disabled={cardsBusy} onClick={() => void generateCards()}>
+        Add {flashcardCount} {flashcardCount === 1 ? "flashcard" : "flashcards"} to Revision
+      </button>
+    );
+  const recall = article.pearls.length > 0 && (
+    <section
+      className="recall"
+      id="recall"
+      data-section={recallAfter < 0 ? true : undefined}
+      aria-label={recallAfter >= 0 ? "Rapid recall facts" : undefined}
+    >
+      {recallAfter < 0 && <h2>Rapid recall</h2>}
+      <ul>
+        {article.pearls.map((pearl, index) => (
+          <li key={index}>{citedText(pearl)}</li>
+        ))}
+      </ul>
+      {addFlashcards}
+    </section>
+  );
   const currentQuestions = retry || article.mcqs.map((_, index) => index);
-  const correctCount = article.mcqs.filter((question, index) => answers[index] === question.answer).length;
+  const correctCount = article.mcqs.filter(
+    (question, index) => answers[index] === question.answer,
+  ).length;
 
   function moveQuestion(step: number) {
     const next = position + step;
     if (next < 0 || next >= currentQuestions.length) return;
-    setDirection(step > 0 ? 'forward' : 'backward');
+    setDirection(step > 0 ? "forward" : "backward");
     setPosition(next);
     requestAnimationFrame(() => questionHeading.current?.focus({ preventScroll: true }));
   }
 
   function submit() {
     setPosition(0);
-    setDirection('forward');
+    setDirection("forward");
     setSubmitted(true);
     if (!preview && onAttempt) void onAttempt(answers, currentQuestions);
-    else if (!preview) void onProgress({ score: Math.round(correctCount / article.mcqs.length * 100) });
+    else if (!preview)
+      void onProgress({ score: Math.round((correctCount / article.mcqs.length) * 100) });
   }
 
   function tryAgain() {
-    const incorrect = article.mcqs.flatMap((question, index) => answers[index] !== question.answer ? [index] : []);
+    const incorrect = article.mcqs.flatMap((question, index) =>
+      answers[index] !== question.answer ? [index] : [],
+    );
     setRetry(incorrect.length ? incorrect : null);
-    setAnswers(incorrect.length ? Object.fromEntries(Object.entries(answers).filter(([index]) => !incorrect.includes(Number(index)))) : {});
+    setAnswers(
+      incorrect.length
+        ? Object.fromEntries(
+            Object.entries(answers).filter(([index]) => !incorrect.includes(Number(index))),
+          )
+        : {},
+    );
     setPosition(0);
-    setDirection('forward');
+    setDirection("forward");
     setSubmitted(false);
   }
 
-  return <>
-    {onBack ? <button className="text-button back" onClick={onBack}><ArrowLeft size={16} />{backLabel}</button> :
-      <div className="reader-topbar">
-        <nav className="reader-breadcrumb" aria-label="Breadcrumb"><a href="/">Library</a><ChevronRight size={13} aria-hidden="true" />
-          <a href={libraryPath(article.subject)}>{article.subject}</a><ChevronRight size={13} aria-hidden="true" />
-          <a href={libraryPath(article.subject, article.system)}>{article.system}</a>
-        </nav>
-        {!preview && <div className="chapter-tools" role="group" aria-label="Chapter tools">
-          {article.mcqs.length > 0 && <a className="icon-button" href="#practice" title="Practice" aria-label="Practice" onClick={event => jumpTo(event, 'practice')}><Play size={18} aria-hidden="true" /></a>}
-          <button className="icon-button" title="Save chapter" aria-label="Save chapter" disabled={pending} aria-pressed={!!progress?.bookmarked}
-            onClick={() => void onProgress({ bookmarked: !progress?.bookmarked })}><Bookmark size={18} fill={progress?.bookmarked ? 'currentColor' : 'none'} aria-hidden="true" /></button>
-          <button className="icon-button" title="Mark revised" aria-label="Mark revised" disabled={pending} aria-pressed={!!progress?.completed}
-            onClick={() => void onProgress({ completed: !progress?.completed })}><Check size={18} aria-hidden="true" /></button>
-          <ReadingControls articleRef={articleRef} storageKey={'med-chapters:highlights:'+article.slug+':'+(article.version ?? 0)}
-            notesVisible={mode === 'notes'} notify={notify} />
-          <button className="icon-button" title="Download notes" aria-label="Download notes" disabled={downloadBusy} onClick={()=>void download()}><Download size={18} aria-hidden="true" /></button>
-          <button className="icon-button" title={focus ? 'Exit focus' : 'Focus mode'} aria-label={focus ? 'Exit focus' : 'Focus mode'} aria-pressed={focus}
-            onClick={()=>setFocus(!focus)}>{focus?<Minimize2 size={18} aria-hidden="true" />:<Maximize2 size={18} aria-hidden="true" />}</button>
-          {signedIn && <button className="icon-button" title="Report correction" aria-label="Report correction" onClick={() => {
-            setMode('notes');
-            requestAnimationFrame(() => {
-              const details = correctionRef.current;
-              if (!details) return;
-              details.open = true;
-              details.querySelector('textarea')?.focus();
-            });
-          }}><MessageSquare size={18} aria-hidden="true" /></button>}
-        </div>}
-      </div>}
-    <div className={"reading-layout" + (!preview && library ? " with-directory" : "") + (focus ? " focus-mode" : "")} >
-      {!preview && library && <TopicNavigation article={article} library={library} />}
-      <article className="reading" ref={articleRef} data-spacing={spacing}>
-        <div className="article-meta"><span className={'badge ' + (article.status === 'sample' ? 'unreviewed' : '')}>{statusLabel(article)}</span>{article.reviewedAt&&<span>{article.reviewer} · {new Date(article.reviewedAt).toLocaleDateString()}</span>}</div>
-        <h1>{article.title}</h1>
-        <p className="article-summary">{article.summary}</p>
-        {hasDiagram && <div className="reader-tabs" role="tablist" aria-label="Topic views" onKeyDown={event => {
-          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-          event.preventDefault();
-          const nextMode = event.key === 'Home' ? 'notes' : event.key === 'End' ? 'diagram' : mode === 'notes' ? 'diagram' : 'notes';
-          setMode(nextMode);
-          document.getElementById('tab-' + nextMode)?.focus();
-        }}>
-          <button id="tab-notes" role="tab" aria-selected={mode === 'notes'} aria-controls="panel-notes" tabIndex={mode === 'notes' ? 0 : -1} onClick={() => setMode('notes')}>Notes</button>
-          <button id="tab-diagram" role="tab" aria-selected={mode === 'diagram'} aria-controls="panel-diagram" tabIndex={mode === 'diagram' ? 0 : -1} onClick={() => setMode('diagram')}>Diagram</button>
-        </div>}
-        {hasDiagram && <section id="panel-diagram" role="tabpanel" aria-labelledby="tab-diagram" hidden={mode !== 'diagram'}><DiagramViewer /></section>}
-        <div id="panel-notes" role={hasDiagram ? 'tabpanel' : undefined} aria-labelledby={hasDiagram ? 'tab-notes' : undefined} hidden={mode !== 'notes'}>
-        <div className="note-preferences" role="group" aria-label="Note display">
-          <div className="segmented" role="group" aria-label="Explanation view">
-            <button aria-pressed={explanation==='high-yield'} onClick={()=>notePreference('high-yield',spacing)}>High-Yield</button>
-            <button aria-pressed={explanation==='detailed'} onClick={()=>notePreference('detailed',spacing)}>Detailed Explanation</button>
+  return (
+    <>
+      {onBack ? (
+        <button className="text-button back" onClick={onBack}>
+          <ArrowLeft size={16} />
+          {backLabel}
+        </button>
+      ) : (
+        <div className="reader-topbar">
+          <nav className="reader-breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Library</a>
+            <ChevronRight size={13} aria-hidden="true" />
+            <a href={libraryPath(article.subject)}>{article.subject}</a>
+            <ChevronRight size={13} aria-hidden="true" />
+            <a href={libraryPath(article.subject, article.system)}>{article.system}</a>
+          </nav>
+          {!preview && (
+            <div className="chapter-tools" role="group" aria-label="Chapter tools">
+              {article.mcqs.length > 0 && (
+                <a
+                  className="icon-button"
+                  href="#practice"
+                  title="Practice"
+                  aria-label="Practice"
+                  onClick={(event) => jumpTo(event, "practice")}
+                >
+                  <Play size={18} aria-hidden="true" />
+                </a>
+              )}
+              <button
+                className="icon-button"
+                title="Save chapter"
+                aria-label="Save chapter"
+                disabled={pending}
+                aria-pressed={!!progress?.bookmarked}
+                onClick={() => void onProgress({ bookmarked: !progress?.bookmarked })}
+              >
+                <Bookmark
+                  size={18}
+                  fill={progress?.bookmarked ? "currentColor" : "none"}
+                  aria-hidden="true"
+                />
+              </button>
+              <button
+                className="icon-button"
+                title="Mark revised"
+                aria-label="Mark revised"
+                disabled={pending}
+                aria-pressed={!!progress?.completed}
+                onClick={() => void onProgress({ completed: !progress?.completed })}
+              >
+                <Check size={18} aria-hidden="true" />
+              </button>
+              <ReadingControls
+                articleRef={articleRef}
+                storageKey={
+                  "med-chapters:highlights:" + article.slug + ":" + (article.version ?? 0)
+                }
+                notesVisible={mode === "notes"}
+                notify={notify}
+              />
+              <button
+                className="icon-button"
+                title="Download notes"
+                aria-label="Download notes"
+                disabled={downloadBusy}
+                onClick={() => void download()}
+              >
+                <Download size={18} aria-hidden="true" />
+              </button>
+              <button
+                className="icon-button"
+                title={focus ? "Exit focus" : "Focus mode"}
+                aria-label={focus ? "Exit focus" : "Focus mode"}
+                aria-pressed={focus}
+                onClick={() => setFocus(!focus)}
+              >
+                {focus ? (
+                  <Minimize2 size={18} aria-hidden="true" />
+                ) : (
+                  <Maximize2 size={18} aria-hidden="true" />
+                )}
+              </button>
+              {signedIn && (
+                <button
+                  className="icon-button"
+                  title="Report correction"
+                  aria-label="Report correction"
+                  onClick={() => {
+                    setMode("notes");
+                    requestAnimationFrame(() => {
+                      const details = correctionRef.current;
+                      if (!details) return;
+                      details.open = true;
+                      details.querySelector("textarea")?.focus();
+                    });
+                  }}
+                >
+                  <MessageSquare size={18} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+      <div
+        className={
+          "reading-layout" +
+          (!preview && library ? " with-directory" : "") +
+          (focus ? " focus-mode" : "")
+        }
+      >
+        {!preview && library && <TopicNavigation article={article} library={library} />}
+        <article className="reading" ref={articleRef} data-spacing={spacing}>
+          <div className="article-meta">
+            <span className={"badge " + (article.status === "sample" ? "unreviewed" : "")}>
+              {statusLabel(article)}
+            </span>
+            {article.reviewedAt && (
+              <span>
+                {article.reviewer} · {new Date(article.reviewedAt).toLocaleDateString()}
+              </span>
+            )}
           </div>
-          <label>Spacing<select value={spacing} onChange={event=>notePreference(explanation,event.target.value as typeof spacing)}><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select></label>
-        </div>
-        <RichContent key={article.slug+':'+(article.version??0)} body={article.body} references={article.references.length} onCite={jumpTo} collapsible explanation={explanation}
-          afterBlock={(block,index,blocks) => <>
-            {hasDiagram && block.kind === 'paragraph' && (blocks[index-1]?.text === 'Pinna landmarks' ||
-              !blocks.some(item => item.text === 'Pinna landmarks') && index === 0) && <DiagramViewer />}
-            {index === recallAfter && recall}
-          </>}/>
-        {recallAfter < 0 && recall}
-        {!article.pearls.length && addFlashcards}
-        <section id="references" className="references-section" data-section><h2>References</h2>
-          <ol className="references">{article.references.map((reference, index) => <li id={'reference-' + (index + 1)} key={index}>
-            <a href={reference.url} target="_blank" rel="noopener noreferrer">{reference.title}</a>
-            <div className="reference-metadata">
-              {reference.pmid && <a href={'https://pubmed.ncbi.nlm.nih.gov/' + reference.pmid + '/'} target="_blank" rel="noopener noreferrer">PMID {reference.pmid}</a>}
-              {reference.doi && <a href={'https://doi.org/' + encodeURIComponent(reference.doi)} target="_blank" rel="noopener noreferrer">DOI {reference.doi}</a>}
-              {reference.isbn && <span>ISBN {reference.isbn}</span>}
-              {reference.edition && <span>Edition {reference.edition}</span>}
-              {reference.chapter && <span>Chapter {reference.chapter}</span>}
-              {reference.pages && <span>Pages {reference.pages}</span>}
-            </div>
-          </li>)}</ol>
-        </section>
-        <section className="practice" id="practice" data-section aria-label="Practice questions"><h2>Practice this topic</h2><p className="question-provenance">Original practice questions</p>
-          {article.mcqs.length === 0 && <p>No questions yet.</p>}
-          {currentQuestions.length > 0 && <div className="practice-tile">
-            <p className="practice-position" aria-live="polite">Question {position + 1} of {currentQuestions.length}{retry ? ' · Retry' : ''}</p>
-            <div className="practice-slide-window"
-              onTouchStart={event => {
-                const touch = event.touches.length === 1 ? event.touches[0] : null;
-                touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+          <h1>{article.title}</h1>
+          <p className="article-summary">{article.summary}</p>
+          {hasDiagram && (
+            <div
+              className="reader-tabs"
+              role="tablist"
+              aria-label="Topic views"
+              onKeyDown={(event) => {
+                if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                event.preventDefault();
+                const nextMode =
+                  event.key === "Home"
+                    ? "notes"
+                    : event.key === "End"
+                      ? "diagram"
+                      : mode === "notes"
+                        ? "diagram"
+                        : "notes";
+                setMode(nextMode);
+                document.getElementById("tab-" + nextMode)?.focus();
               }}
-              onTouchCancel={() => { touchStart.current = null; }}
-              onTouchEnd={event => {
-                const start = touchStart.current;
-                touchStart.current = null;
-                const touch = event.changedTouches[0];
-                if (!start || !touch) return;
-                const dx = touch.clientX - start.x;
-                const dy = touch.clientY - start.y;
-                if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) moveQuestion(dx < 0 ? 1 : -1);
-              }}>
-          {currentQuestions.slice(position, position + 1).map(index => {
-            const question = article.mcqs[index];
-            return <fieldset className={"question practice-slide " + direction} key={index}>
-              <legend ref={questionHeading} tabIndex={-1}>{index + 1}. {question.question}</legend>
-              <div className="options" role="radiogroup" aria-label={'Question ' + (index + 1)}>
-                {question.options.map((option, optionIndex) => <label className={'option ' +
-                  (answers[index] === optionIndex ? 'selected ' : '') +
-                  (submitted && optionIndex === question.answer ? 'correct' : submitted && answers[index] === optionIndex ? 'incorrect' : '')} key={optionIndex}>
-                  <input type="radio" name={'question-' + index} value={optionIndex} checked={answers[index] === optionIndex} disabled={submitted}
-                    onChange={() => setAnswers({ ...answers, [index]: optionIndex })} />
-                  <span className="option-letter">{'ABCD'[optionIndex]}</span><span>{option}</span>
-                  {submitted && optionIndex === question.answer && <Check size={16} aria-label="Correct answer" />}
-                </label>)}
+            >
+              <button
+                id="tab-notes"
+                role="tab"
+                aria-selected={mode === "notes"}
+                aria-controls="panel-notes"
+                tabIndex={mode === "notes" ? 0 : -1}
+                onClick={() => setMode("notes")}
+              >
+                Notes
+              </button>
+              <button
+                id="tab-diagram"
+                role="tab"
+                aria-selected={mode === "diagram"}
+                aria-controls="panel-diagram"
+                tabIndex={mode === "diagram" ? 0 : -1}
+                onClick={() => setMode("diagram")}
+              >
+                Diagram
+              </button>
+            </div>
+          )}
+          {hasDiagram && (
+            <section
+              id="panel-diagram"
+              role="tabpanel"
+              aria-labelledby="tab-diagram"
+              hidden={mode !== "diagram"}
+            >
+              <DiagramViewer />
+            </section>
+          )}
+          <div
+            id="panel-notes"
+            role={hasDiagram ? "tabpanel" : undefined}
+            aria-labelledby={hasDiagram ? "tab-notes" : undefined}
+            hidden={mode !== "notes"}
+          >
+            <div className="note-preferences" role="group" aria-label="Note display">
+              <div className="segmented" role="group" aria-label="Explanation view">
+                <button
+                  aria-pressed={explanation === "high-yield"}
+                  onClick={() => notePreference("high-yield", spacing)}
+                >
+                  High-Yield
+                </button>
+                <button
+                  aria-pressed={explanation === "detailed"}
+                  onClick={() => notePreference("detailed", spacing)}
+                >
+                  Detailed Explanation
+                </button>
               </div>
-              {submitted && <div className="explanation"><h3>{answers[index] === question.answer ? 'Correct' : 'Incorrect'}</h3>
-                {question.explanations.map((explanation, optionIndex) => <p key={optionIndex}><strong>{'ABCD'[optionIndex]}.</strong> {explanation}</p>)}
-                <dl><div><dt>Key clue</dt><dd>{question.clue}</dd></div><div><dt>Common pitfall</dt><dd>{question.trap}</dd></div><div><dt>Takeaway</dt><dd>{citedText(question.takeaway)}</dd></div></dl>
-                <a href="#recall" onClick={event => jumpTo(event, 'recall')}>Review notes ↑</a>
-              </div>}
-            </fieldset>;
-          })}
+              <label>
+                Spacing
+                <select
+                  value={spacing}
+                  onChange={(event) =>
+                    notePreference(explanation, event.target.value as typeof spacing)
+                  }
+                >
+                  <option value="compact">Compact</option>
+                  <option value="comfortable">Comfortable</option>
+                </select>
+              </label>
             </div>
-            <div className="practice-navigation">
-              <button className="secondary" disabled={position === 0} onClick={() => moveQuestion(-1)}>Previous</button>
-              {position + 1 < currentQuestions.length && <button className="primary" onClick={() => moveQuestion(1)}>Next <ChevronRight size={16} aria-hidden="true" /></button>}
-              {!submitted && (position + 1 === currentQuestions.length || currentQuestions.every(index => answers[index] !== undefined)) &&
-                <button className="primary" disabled={pending || currentQuestions.some(index => answers[index] === undefined)} onClick={submit}>Check answers</button>}
-            </div>
-          </div>}
-          {submitted && <div className="score" role="status"><strong>{correctCount} / {article.mcqs.length} correct</strong>
-            <button className="secondary" onClick={tryAgain}>{correctCount < article.mcqs.length ? 'Retry incorrect' : 'Practice again'}</button>
-          </div>}
-        </section>
-        {!preview&&signedIn&&<details className="report-correction" ref={correctionRef}><summary>Report correction</summary><form onSubmit={event=>{event.preventDefault();void reportCorrection();}}><label>Correction<textarea minLength={10} maxLength={3000} required value={report} onChange={event=>setReport(event.target.value)}/></label><button className="secondary" disabled={reportBusy||report.trim().length<10}>Submit correction</button></form></details>}
-        {related.length > 0 && <section className="related"><h2>Related topics</h2>{related.map(topic => <a key={topic.slug} href={'/topic/' + topic.slug}>{topic.title} →</a>)}</section>}
-        </div>
-      </article>
-      <details className="reading-outline" open={contentsOpen} onToggle={event => setContentsOpen(event.currentTarget.open)}><summary>Contents</summary><nav aria-label="Article sections">
-        {headings.map(block=><a key={block.id} href={'#'+block.anchor} data-level={block.level} aria-current={mode==='notes'&&activeSection===block.anchor?'location':undefined} onClick={event=>jumpTo(event,block.anchor!)}>{block.text}</a>)}
-        {!!article.pearls.length && recallAfter < 0 && <a href="#recall" aria-current={activeSection === 'recall' ? 'location' : undefined} onClick={event => jumpTo(event, 'recall')}>Rapid recall</a>}
-        <a href="#references" aria-current={activeSection === 'references' ? 'location' : undefined} onClick={event => jumpTo(event, 'references')}>References</a><a href="#practice" aria-current={activeSection === 'practice' ? 'location' : undefined} onClick={event => jumpTo(event, 'practice')}>Practice</a>
-      </nav></details>
-    </div>
-  </>;
+            <RichContent
+              key={article.slug + ":" + (article.version ?? 0)}
+              body={article.body}
+              references={article.references.length}
+              onCite={jumpTo}
+              collapsible
+              explanation={explanation}
+              afterBlock={(block, index, blocks) => (
+                <>
+                  {hasDiagram &&
+                    block.kind === "paragraph" &&
+                    (blocks[index - 1]?.text === "Pinna landmarks" ||
+                      (!blocks.some((item) => item.text === "Pinna landmarks") && index === 0)) && (
+                      <DiagramViewer />
+                    )}
+                  {index === recallAfter && recall}
+                </>
+              )}
+            />
+            {recallAfter < 0 && recall}
+            {!article.pearls.length && addFlashcards}
+            <section id="references" className="references-section" data-section>
+              <h2>References</h2>
+              <ol className="references">
+                {article.references.map((reference, index) => (
+                  <li id={"reference-" + (index + 1)} key={index}>
+                    <a href={reference.url} target="_blank" rel="noopener noreferrer">
+                      {reference.title}
+                    </a>
+                    <div className="reference-metadata">
+                      {reference.pmid && (
+                        <a
+                          href={"https://pubmed.ncbi.nlm.nih.gov/" + reference.pmid + "/"}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          PMID {reference.pmid}
+                        </a>
+                      )}
+                      {reference.doi && (
+                        <a
+                          href={"https://doi.org/" + encodeURIComponent(reference.doi)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          DOI {reference.doi}
+                        </a>
+                      )}
+                      {reference.isbn && <span>ISBN {reference.isbn}</span>}
+                      {reference.edition && <span>Edition {reference.edition}</span>}
+                      {reference.chapter && <span>Chapter {reference.chapter}</span>}
+                      {reference.pages && <span>Pages {reference.pages}</span>}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+            <section
+              className="practice"
+              id="practice"
+              data-section
+              aria-label="Practice questions"
+            >
+              <h2>Practice this topic</h2>
+              <p className="question-provenance">Original practice questions</p>
+              {article.mcqs.length === 0 && <p>No questions yet.</p>}
+              {currentQuestions.length > 0 && (
+                <div className="practice-tile">
+                  <p className="practice-position" aria-live="polite">
+                    Question {position + 1} of {currentQuestions.length}
+                    {retry ? " · Retry" : ""}
+                  </p>
+                  <div
+                    className="practice-slide-window"
+                    onTouchStart={(event) => {
+                      const touch = event.touches.length === 1 ? event.touches[0] : null;
+                      touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+                    }}
+                    onTouchCancel={() => {
+                      touchStart.current = null;
+                    }}
+                    onTouchEnd={(event) => {
+                      const start = touchStart.current;
+                      touchStart.current = null;
+                      const touch = event.changedTouches[0];
+                      if (!start || !touch) return;
+                      const dx = touch.clientX - start.x;
+                      const dy = touch.clientY - start.y;
+                      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5)
+                        moveQuestion(dx < 0 ? 1 : -1);
+                    }}
+                  >
+                    {currentQuestions.slice(position, position + 1).map((index) => {
+                      const question = article.mcqs[index];
+                      return (
+                        <fieldset className={"question practice-slide " + direction} key={index}>
+                          <legend ref={questionHeading} tabIndex={-1}>
+                            {index + 1}. {question.question}
+                          </legend>
+                          <div
+                            className="options"
+                            role="radiogroup"
+                            aria-label={"Question " + (index + 1)}
+                          >
+                            {question.options.map((option, optionIndex) => (
+                              <label
+                                className={
+                                  "option " +
+                                  (answers[index] === optionIndex ? "selected " : "") +
+                                  (submitted && optionIndex === question.answer
+                                    ? "correct"
+                                    : submitted && answers[index] === optionIndex
+                                      ? "incorrect"
+                                      : "")
+                                }
+                                key={optionIndex}
+                              >
+                                <input
+                                  type="radio"
+                                  name={"question-" + index}
+                                  value={optionIndex}
+                                  checked={answers[index] === optionIndex}
+                                  disabled={submitted}
+                                  onChange={() => setAnswers({ ...answers, [index]: optionIndex })}
+                                />
+                                <span className="option-letter">{"ABCD"[optionIndex]}</span>
+                                <span>{option}</span>
+                                {submitted && optionIndex === question.answer && (
+                                  <Check size={16} aria-label="Correct answer" />
+                                )}
+                              </label>
+                            ))}
+                          </div>
+                          {submitted && (
+                            <div className="explanation">
+                              <h3>
+                                {answers[index] === question.answer ? "Correct" : "Incorrect"}
+                              </h3>
+                              {question.explanations.map((explanation, optionIndex) => (
+                                <p key={optionIndex}>
+                                  <strong>{"ABCD"[optionIndex]}.</strong> {explanation}
+                                </p>
+                              ))}
+                              <dl>
+                                <div>
+                                  <dt>Key clue</dt>
+                                  <dd>{question.clue}</dd>
+                                </div>
+                                <div>
+                                  <dt>Common pitfall</dt>
+                                  <dd>{question.trap}</dd>
+                                </div>
+                                <div>
+                                  <dt>Takeaway</dt>
+                                  <dd>{citedText(question.takeaway)}</dd>
+                                </div>
+                              </dl>
+                              <a href="#recall" onClick={(event) => jumpTo(event, "recall")}>
+                                Review notes ↑
+                              </a>
+                            </div>
+                          )}
+                        </fieldset>
+                      );
+                    })}
+                  </div>
+                  <div className="practice-navigation">
+                    <button
+                      className="secondary"
+                      disabled={position === 0}
+                      onClick={() => moveQuestion(-1)}
+                    >
+                      Previous
+                    </button>
+                    {position + 1 < currentQuestions.length && (
+                      <button className="primary" onClick={() => moveQuestion(1)}>
+                        Next <ChevronRight size={16} aria-hidden="true" />
+                      </button>
+                    )}
+                    {!submitted &&
+                      (position + 1 === currentQuestions.length ||
+                        currentQuestions.every((index) => answers[index] !== undefined)) && (
+                        <button
+                          className="primary"
+                          disabled={
+                            pending ||
+                            currentQuestions.some((index) => answers[index] === undefined)
+                          }
+                          onClick={submit}
+                        >
+                          Check answers
+                        </button>
+                      )}
+                  </div>
+                </div>
+              )}
+              {submitted && (
+                <div className="score" role="status">
+                  <strong>
+                    {correctCount} / {article.mcqs.length} correct
+                  </strong>
+                  <button className="secondary" onClick={tryAgain}>
+                    {correctCount < article.mcqs.length ? "Retry incorrect" : "Practice again"}
+                  </button>
+                </div>
+              )}
+            </section>
+            {!preview && signedIn && (
+              <details className="report-correction" ref={correctionRef}>
+                <summary>Report correction</summary>
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void reportCorrection();
+                  }}
+                >
+                  <label>
+                    Correction
+                    <textarea
+                      minLength={10}
+                      maxLength={3000}
+                      required
+                      value={report}
+                      onChange={(event) => setReport(event.target.value)}
+                    />
+                  </label>
+                  <button className="secondary" disabled={reportBusy || report.trim().length < 10}>
+                    Submit correction
+                  </button>
+                </form>
+              </details>
+            )}
+            {related.length > 0 && (
+              <section className="related">
+                <h2>Related topics</h2>
+                {related.map((topic) => (
+                  <a key={topic.slug} href={"/topic/" + topic.slug}>
+                    {topic.title} →
+                  </a>
+                ))}
+              </section>
+            )}
+          </div>
+        </article>
+        <details
+          className="reading-outline"
+          open={contentsOpen}
+          onToggle={(event) => setContentsOpen(event.currentTarget.open)}
+        >
+          <summary>Contents</summary>
+          <nav aria-label="Article sections">
+            {headings.map((block) => (
+              <a
+                key={block.id}
+                href={"#" + block.anchor}
+                data-level={block.level}
+                aria-current={
+                  mode === "notes" && activeSection === block.anchor ? "location" : undefined
+                }
+                onClick={(event) => jumpTo(event, block.anchor!)}
+              >
+                {block.text}
+              </a>
+            ))}
+            {!!article.pearls.length && recallAfter < 0 && (
+              <a
+                href="#recall"
+                aria-current={activeSection === "recall" ? "location" : undefined}
+                onClick={(event) => jumpTo(event, "recall")}
+              >
+                Rapid recall
+              </a>
+            )}
+            <a
+              href="#references"
+              aria-current={activeSection === "references" ? "location" : undefined}
+              onClick={(event) => jumpTo(event, "references")}
+            >
+              References
+            </a>
+            <a
+              href="#practice"
+              aria-current={activeSection === "practice" ? "location" : undefined}
+              onClick={(event) => jumpTo(event, "practice")}
+            >
+              Practice
+            </a>
+          </nav>
+        </details>
+      </div>
+    </>
+  );
 }

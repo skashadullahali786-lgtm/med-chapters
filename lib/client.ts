@@ -1,5 +1,5 @@
-import type { Rating } from './learning';
-import type { Article } from './content';
+import type { Rating } from "./learning";
+import type { Article } from "./content";
 
 export type StudyProgress = {
   slug: string;
@@ -26,7 +26,11 @@ export async function request<T>(url: string, options?: RequestInit): Promise<T>
   if (!response.ok) {
     const text = await response.text();
     let message = text || `Request failed (${response.status})`;
-    try { message = JSON.parse(text).error || message; } catch { /* Plain-text API response. */ }
+    try {
+      message = JSON.parse(text).error || message;
+    } catch {
+      /* Plain-text API response. */
+    }
     throw new Error(message);
   }
   return response.json() as Promise<T>;
@@ -34,16 +38,20 @@ export async function request<T>(url: string, options?: RequestInit): Promise<T>
 
 export function post<T>(url: string, data: unknown): Promise<T> {
   return request<T>(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
 }
 
 export function message(error: unknown): string {
-  return error instanceof Error ? error.message : 'Request failed. Try again.';
+  return error instanceof Error ? error.message : "Request failed. Try again.";
 }
 
 export function statusLabel(article: Article): string {
-  return ({ sample: 'Sample · unreviewed', draft: 'Draft', review: 'In review', published: 'Reviewed' })[article.status || 'draft'] || 'Draft';
+  return (
+    { sample: "Sample · unreviewed", draft: "Draft", review: "In review", published: "Reviewed" }[
+      article.status || "draft"
+    ] || "Draft"
+  );
 }
