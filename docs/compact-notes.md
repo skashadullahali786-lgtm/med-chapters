@@ -12,9 +12,33 @@ The existing version-1 import schema, D1 records, private media, review workflow
 - Put 5–8 recall points in `article.pearls`, 3–5 original questions in `article.mcqs`, and references in their dedicated arrays. These defaults are editorial guidance rather than destructive schema constraints.
 - Keep illustration briefs separate from rendered images. Describe placement, labels, source, caption and alt text. Uploaded figures must be original or permitted; private source photographs stay private.
 
+## Structured topics (teaching blueprints)
+
+Med Chapters is a structured notes library, not a blog. Every topic follows a teaching sequence chosen by topic type (`lib/topic-blueprints.ts`): disease/condition, process/mechanism, clinical syndrome, tumour/neoplasm, drug/class, organism, anatomical region, physiological function and clinical approach. Manage → Prompt detects the type from the subject and topic name (for example *Teratoma* → tumour, *Nephrotic syndrome* → syndrome, *Cellular injury* → process). Editors can override it, and the builder shows the resulting sequence. Each blueprint opens with **Overview** (a one-line definition plus a Key Concept box) and closes with **Exam focus**, followed by Rapid Recall and 3–5 practice questions. Sections are coverage prompts: the prompt tells the AI to rename, merge or omit them and never to fill a section with invented content.
+
+The sequence is inspired by the topic organisation of MedNotes and PrepLadder (definition → types → causes → mechanism → features by site → diagnosis → treatment → exam pearls). No text, tables, artwork or visual design are taken from them.
+
+### Native visuals
+
+Original visuals are written as editable text in the Markdown body and drawn by the reader, editor and offline export:
+
+- ```` ```tree ```` is a classification tree. Use one node per line and two spaces of indentation per level (bullets optional). Keep it to about 4 levels and 25 nodes.
+- ```` ```flow ```` is a linear sequence or mechanism, one step per line (3–8 steps).
+- Markdown tables are for comparisons and test → finding → interpretation.
+
+Every fact in a visual must also appear in that section's bullets. Branching algorithms, anatomy, histology and imaging still use separately supplied original or licensed images.
+
+### Callouts
+
+`> [!KEY]` (Key Concept, once in the Overview), `> [!PEARL]`, `> [!CLINICAL]`, `> [!TRAP]`, `> [!MNEMONIC]` (original memory aids only) and `> [!DETAIL]` (optional supplementary explanation).
+
+### Advisory checks
+
+Review findings also suggest a Key Concept box, a tree or table for classification/types/causes sections without one, replacement of "all/none of the above" options, and the expected teaching sequence for the topic type. These are advisories, not publication blocks.
+
 ## Reading
 
-H2 sections are independently collapsible, numbered visually for legacy notes, and expanded initially. The contents links reopen enclosing sections before scrolling. H3 subdivisions remain attached to their H2. Collapse/expand, font size, spacing, dark mode, focus, highlights and the separate interactive practice section are available. High-Yield never deletes text; optional detail remains one click away. Display preferences are stored locally. Existing body strings and saved versions are not rewritten.
+The topic header shows the section count, reading time and a link to the practice questions, and a thin bar shows reading progress. Each topic ends with Rapid Recall and then practice questions, followed by references, the correction report and related topics. H2 sections are independently collapsible, numbered visually for legacy notes, and expanded initially. The contents links reopen enclosing sections before scrolling. H3 subdivisions remain attached to their H2. Collapse/expand, font size, spacing, dark mode, focus, highlights and the separate interactive practice section are available. High-Yield never deletes text; optional detail remains one click away. Display preferences are stored locally. Existing body strings and saved versions are not rewritten.
 
 Tables scroll horizontally within the article. Private imported illustrations open in an accessible native dialog with zoom, scrolling and Escape-to-close. Offline notes include the complete detail text and nested callout formatting.
 

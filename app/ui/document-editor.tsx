@@ -75,7 +75,7 @@ function EditableField({
           document.execCommand("bold");
           change();
         }
-        if (event.key === "Tab" && (kind === "list" || kind === "ordered")) {
+        if (event.key === "Tab" && (kind === "list" || kind === "ordered" || kind === "tree")) {
           event.preventDefault();
           document.execCommand(event.shiftKey ? "outdent" : "indent");
           change();
@@ -328,7 +328,7 @@ const DocumentEditor = forwardRef<DocumentEditorHandle, Props>(function Document
               fieldFor(
                 block.text,
                 editableBlockHtml(block),
-                `${block.kind === "paragraph" ? "Text" : block.kind === "flow" ? "Flowchart" : "List"} ${index + 1}`,
+                `${block.kind === "paragraph" ? "Text" : block.kind === "flow" ? "Flowchart" : block.kind === "tree" ? "Classification tree" : "List"} ${index + 1}`,
               )
             )}
           </section>

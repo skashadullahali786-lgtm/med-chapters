@@ -2542,3 +2542,141 @@ button.subject-row-label:hover,
     font-size: 27px;
   }
 }
+
+/* Key concept: the one idea a section must leave behind. */
+.note-callout-key {
+  border: 1px solid var(--green);
+  border-inline-start-width: 4px;
+  background: var(--surface);
+}
+/* Mnemonic: memory aid, visually distinct from evidence-bearing callouts. */
+.note-callout-mnemonic {
+  border-inline-start-style: dashed;
+  border-inline-start-color: var(--muted);
+  background: var(--surface);
+}
+.note-callout-mnemonic > strong {
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+/* Classification tree: original, editable visual from an indented ```tree block. */
+.concept-tree {
+  margin: 14px 0 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow-x: auto;
+}
+.concept-tree ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.concept-tree .tree-branch {
+  margin-inline-start: 14px;
+  padding-inline-start: 16px;
+  border-inline-start: 1.5px solid var(--line);
+}
+.concept-tree li {
+  position: relative;
+  margin: 0;
+  padding: 4px 0;
+}
+.concept-tree .tree-branch > li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -16px;
+  top: 17px;
+  width: 12px;
+  border-top: 1.5px solid var(--line);
+}
+.concept-tree .tree-node {
+  display: inline-block;
+  max-width: 100%;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--soft);
+  line-height: 1.4;
+}
+.concept-tree .tree-node-root {
+  border-color: var(--green);
+  color: var(--green);
+  font-weight: 650;
+  background: var(--surface);
+}
+.concept-tree .tree-branch .tree-branch .tree-node {
+  background: transparent;
+}
+
+.blueprint-preview {
+  margin: 4px 0 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--soft);
+  font-size: 0.92rem;
+}
+.blueprint-preview ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.blueprint-preview li {
+  margin: 0;
+  counter-increment: step;
+}
+.blueprint-preview li::before {
+  content: counter(step) ". ";
+  color: var(--green);
+  font-weight: 650;
+}
+
+/* Topic header: scan the size of the topic before reading. */
+.topic-glance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: -4px 0 16px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.topic-glance span + span::before,
+.topic-glance span + a::before {
+  content: "·";
+  margin-inline-end: 16px;
+  color: var(--line);
+}
+.topic-glance a {
+  color: var(--green);
+  font-weight: 600;
+  text-decoration: none;
+}
+.topic-glance a:hover {
+  text-decoration: underline;
+}
+.reading-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 30;
+  height: 3px;
+  pointer-events: none;
+}
+.reading-progress span {
+  display: block;
+  height: 100%;
+  background: var(--green);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+@media print {
+  .reading-progress {
+    display: none;
+  }
+}

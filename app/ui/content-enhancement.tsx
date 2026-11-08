@@ -85,7 +85,7 @@ export default function ContentEnhancement({
         <li>Questions · {article.mcqs.length} added. Review clinical ambiguity and distractors.</li>
         <li>
           Illustrations ·{" "}
-          {blocks.filter((block) => block.kind === "image" || block.kind === "flow").length} added.
+          {blocks.filter((block) => ["image", "flow", "tree"].includes(block.kind)).length} added.
           Check labels, placement and reuse rights.
         </li>
       </ul>

@@ -23,6 +23,26 @@ type Props = {
   onCite?: (event: MouseEvent<HTMLAnchorElement>, id: string) => void;
   afterBlock?: (block: Block, index: number, blocks: Block[]) => ReactNode;
 };
+/** Tree lines may be plain or bulleted; two spaces of indentation make a child. */
+export function treeItems(text: string): ListItem[] {
+  return nestedListItems(text.replace(/^(\s*)[-*+]\s+/gm, "$1"));
+}
+
+function renderTree(items: ListItem[], inline: (text: string) => ReactNode, depth = 0): ReactNode {
+  return (
+    <ul className={depth ? "tree-branch" : "tree-root"}>
+      {items.map((item, index) => (
+        <li key={index}>
+          <span className={"tree-node" + (depth === 0 ? " tree-node-root" : "")}>
+            {inline(item.text)}
+          </span>
+          {item.children.length > 0 && renderTree(item.children, inline, depth + 1)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function Inline({
   text,
   references,
@@ -175,7 +195,13 @@ export default function RichContent({
             {contents}
           </aside>
         );
-    } else if (block.kind === "flow")
+    } else if (block.kind === "tree")
+      content = (
+        <div className="concept-tree" role="figure" aria-label="Classification tree">
+          {renderTree(treeItems(block.text), inline)}
+        </div>
+      );
+    else if (block.kind === "flow")
       content = (
         <ol className="flowchart">
           {block.text

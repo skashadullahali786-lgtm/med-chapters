@@ -3,6 +3,7 @@ import { articleSchema, type Article } from "./content";
 import { parseBlocks } from "./blocks";
 import type { ArticleEvidence } from "./article-evidence";
 import { topicStructure } from "./note-format";
+import { blueprints, detectTopicType } from "./topic-blueprints";
 
 export const articleImportV1 = z.object({
   schemaVersion: z.literal(1),
@@ -235,11 +236,52 @@ export function articleReviewFindings(article: Article): NoteFinding[] {
     add("Coverage", "Prefer 5–8 distinct, supported Rapid Recall points.");
   if (article.mcqs.length < 3 || article.mcqs.length > 5)
     add("Practice", "Prefer 3–5 original questions covering distinct objectives.");
+  if (
+    article.mcqs.some((question) =>
+      question.options.some((option) =>
+        /\b(all|none|both) of the (above|following)\b/i.test(option),
+      ),
+    )
+  )
+    add(
+      "Practice",
+      "Replace 'all/none of the above' options with four plausible, homogeneous options.",
+    );
+  if (headings.length && !blocks.some((block) => block.kind === "key"))
+    add(
+      "Structure",
+      "Add a Key Concept box (> [!KEY]) with the 3–5 must-know points near the start so the topic can be scanned quickly.",
+    );
+  const sectionsWithoutVisual = blocks.flatMap((block, index) => {
+    if (
+      block.kind !== "heading" ||
+      !/classification|types|causes|aetiology|etiology/i.test(block.text)
+    )
+      return [];
+    const end = blocks.findIndex(
+      (next, position) =>
+        position > index && next.kind === "heading" && (next.level ?? 2) <= (block.level ?? 2),
+    );
+    const section = blocks.slice(index + 1, end < 0 ? blocks.length : end);
+    return section.some((item) => ["tree", "table", "image"].includes(item.kind))
+      ? []
+      : [block.text.replace(/^\d+[.)]\s*/, "")];
+  });
+  if (sectionsWithoutVisual.length)
+    add(
+      "Illustrations",
+      `Consider a classification tree or table for: ${sectionsWithoutVisual.join(", ")}.`,
+    );
   add(
     "Coverage",
     "Confirm essential topic-specific concepts against the retrieved sources; structural checks cannot determine completeness.",
   );
   add("Coverage", topicStructure(article.subject, article.topic));
+  const blueprint = blueprints[detectTopicType(article.subject, article.topic)];
+  add(
+    "Coverage",
+    `Suggested teaching sequence (${blueprint.label}): ${blueprint.sections.map((section) => section.heading).join(" → ")}. Omit sections that do not apply.`,
+  );
   if (!article.references.length)
     add("References", "No references supplied. Add verified metadata and claim-level support.");
   else
@@ -255,6 +297,8 @@ export function articleReviewFindings(article: Article): NoteFinding[] {
         "paragraph",
         "table",
         "flow",
+        "tree",
+        "key",
         "clinical",
         "trap",
         "pearl",
@@ -271,7 +315,7 @@ export function articleReviewFindings(article: Article): NoteFinding[] {
     "Medical review",
     "Human review must resolve accuracy, contradictions, outdated guidance and ambiguous answers. No automated medical approval.",
   );
-  const illustrations = blocks.filter((block) => ["image", "flow"].includes(block.kind));
+  const illustrations = blocks.filter((block) => ["image", "flow", "tree"].includes(block.kind));
   if (!illustrations.length)
     add(
       "Illustrations",

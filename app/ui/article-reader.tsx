@@ -77,6 +77,7 @@ export default function ArticleReader({
   const [direction, setDirection] = useState<"forward" | "backward">("forward");
   const correctionRef = useRef<HTMLDetailsElement>(null);
   const articleRef = useRef<HTMLElement>(null);
+  const progressBar = useRef<HTMLSpanElement>(null);
   const questionHeading = useRef<HTMLLegendElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   // Contents start open on wide screens until the reader toggles them.
@@ -100,6 +101,31 @@ export default function ArticleReader({
       JSON.stringify({ explanation: nextExplanation, spacing: nextSpacing }),
     );
   }
+
+  useEffect(() => {
+    // Writes the scroll position straight to the bar; no React state per scroll event.
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const article = articleRef.current;
+      const bar = progressBar.current;
+      if (!article || !bar) return;
+      const { top, height } = article.getBoundingClientRect();
+      const total = Math.max(1, height - window.innerHeight);
+      bar.style.transform = `scaleX(${Math.min(1, Math.max(0, -top / total))})`;
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, []);
 
   function jumpTo(event: MouseEvent<HTMLAnchorElement>, id: string) {
     if (window.matchMedia("(max-width: 950px)").matches) setContentsOpen(false);
@@ -194,6 +220,14 @@ export default function ArticleReader({
   const noteBlocks = parseBlocks(article.body);
   const headings = noteBlocks.filter((block) => block.kind === "heading");
   const recallAfter = article.pearls.length > 0 ? rapidRecallPlacement(noteBlocks) : -1;
+  const sectionCount = headings.filter((block) => (block.level ?? 2) <= 2).length;
+  // ~200 words per minute for dense notes, including recall points.
+  const readingMinutes = Math.max(
+    1,
+    Math.round(
+      [article.body, ...article.pearls].join(" ").split(/\s+/).filter(Boolean).length / 200,
+    ),
+  );
   const flashcardCount =
     article.flashcards?.length || article.pearls.filter((pearl) => pearl.trim()).length;
   const addFlashcards = signedIn &&
@@ -383,8 +417,23 @@ export default function ArticleReader({
               </span>
             )}
           </div>
+          <div className="reading-progress" aria-hidden="true">
+            <span ref={progressBar} />
+          </div>
           <h1>{article.title}</h1>
           <p className="article-summary">{article.summary}</p>
+          <p className="topic-glance">
+            <span>
+              {sectionCount} {sectionCount === 1 ? "section" : "sections"}
+            </span>
+            <span>{readingMinutes} min read</span>
+            {article.mcqs.length > 0 && (
+              <a href="#practice" onClick={(event) => jumpTo(event, "practice")}>
+                {article.mcqs.length} practice{" "}
+                {article.mcqs.length === 1 ? "question" : "questions"}
+              </a>
+            )}
+          </p>
           {hasDiagram && (
             <div
               className="reader-tabs"
@@ -492,42 +541,6 @@ export default function ArticleReader({
             />
             {recallAfter < 0 && recall}
             {!article.pearls.length && addFlashcards}
-            <section id="references" className="references-section" data-section>
-              <h2>References</h2>
-              <ol className="references">
-                {article.references.map((reference, index) => (
-                  <li id={"reference-" + (index + 1)} key={index}>
-                    <a href={reference.url} target="_blank" rel="noopener noreferrer">
-                      {reference.title}
-                    </a>
-                    <div className="reference-metadata">
-                      {reference.pmid && (
-                        <a
-                          href={"https://pubmed.ncbi.nlm.nih.gov/" + reference.pmid + "/"}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          PMID {reference.pmid}
-                        </a>
-                      )}
-                      {reference.doi && (
-                        <a
-                          href={"https://doi.org/" + encodeURIComponent(reference.doi)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          DOI {reference.doi}
-                        </a>
-                      )}
-                      {reference.isbn && <span>ISBN {reference.isbn}</span>}
-                      {reference.edition && <span>Edition {reference.edition}</span>}
-                      {reference.chapter && <span>Chapter {reference.chapter}</span>}
-                      {reference.pages && <span>Pages {reference.pages}</span>}
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </section>
             <section
               className="practice"
               id="practice"
@@ -678,6 +691,44 @@ export default function ArticleReader({
                 </div>
               )}
             </section>
+            {article.references.length > 0 && (
+              <section id="references" className="references-section" data-section>
+                <h2>References</h2>
+                <ol className="references">
+                  {article.references.map((reference, index) => (
+                    <li id={"reference-" + (index + 1)} key={index}>
+                      <a href={reference.url} target="_blank" rel="noopener noreferrer">
+                        {reference.title}
+                      </a>
+                      <div className="reference-metadata">
+                        {reference.pmid && (
+                          <a
+                            href={"https://pubmed.ncbi.nlm.nih.gov/" + reference.pmid + "/"}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            PMID {reference.pmid}
+                          </a>
+                        )}
+                        {reference.doi && (
+                          <a
+                            href={"https://doi.org/" + encodeURIComponent(reference.doi)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            DOI {reference.doi}
+                          </a>
+                        )}
+                        {reference.isbn && <span>ISBN {reference.isbn}</span>}
+                        {reference.edition && <span>Edition {reference.edition}</span>}
+                        {reference.chapter && <span>Chapter {reference.chapter}</span>}
+                        {reference.pages && <span>Pages {reference.pages}</span>}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
             {!preview && signedIn && (
               <details className="report-correction" ref={correctionRef}>
                 <summary>Report correction</summary>
@@ -745,19 +796,21 @@ export default function ArticleReader({
               </a>
             )}
             <a
-              href="#references"
-              aria-current={activeSection === "references" ? "location" : undefined}
-              onClick={(event) => jumpTo(event, "references")}
-            >
-              References
-            </a>
-            <a
               href="#practice"
               aria-current={activeSection === "practice" ? "location" : undefined}
               onClick={(event) => jumpTo(event, "practice")}
             >
               Practice
             </a>
+            {article.references.length > 0 && (
+              <a
+                href="#references"
+                aria-current={activeSection === "references" ? "location" : undefined}
+                onClick={(event) => jumpTo(event, "references")}
+              >
+                References
+              </a>
+            )}
           </nav>
         </details>
       </div>

@@ -16,6 +16,7 @@ import {
   serializeBlocks,
   safeImage,
   calloutLabels,
+  visualLabels,
   type Block,
   type BlockKind,
 } from "@/lib/blocks";
@@ -37,7 +38,7 @@ const kinds: Record<BlockKind, string> = {
   ordered: "Numbered list",
   table: "Table",
   image: "Image",
-  flow: "Flowchart",
+  ...visualLabels,
   ...calloutLabels,
 };
 export default function BlockEditor({
@@ -81,7 +82,13 @@ export default function BlockEditor({
   function add(kind: BlockKind, initial?: string) {
     const text =
       initial ??
-      (kind === "table" ? "Column 1\tColumn 2\n\t" : kind === "flow" ? "Step 1\nStep 2" : "");
+      (kind === "table"
+        ? "Column 1\tColumn 2\n\t"
+        : kind === "flow"
+          ? "Step 1\nStep 2"
+          : kind === "tree"
+            ? "Main concept\n  Type 1\n    Feature\n  Type 2"
+            : "");
     const id = crypto.randomUUID();
     const active = currentBlocks.current.findIndex((block) => block.id === focused.current?.id);
     const at = active < 0 ? currentBlocks.current.length : active + 1;
@@ -117,7 +124,7 @@ export default function BlockEditor({
     }
     const target = focused.current;
     const block = currentBlocks.current.find((item) => item.id === target?.id);
-    if (!target || !block || ["table", "image", "flow"].includes(block.kind)) {
+    if (!target || !block || ["table", "image", "flow", "tree"].includes(block.kind)) {
       add("paragraph", "****");
       return;
     }
@@ -148,7 +155,7 @@ export default function BlockEditor({
     if (documentView && !source && documentApi.current?.cite(number)) return;
     const target = focused.current;
     const block = blocks.find((item) => item.id === target?.id);
-    if (block && target && !["table", "image", "flow"].includes(block.kind)) {
+    if (block && target && !["table", "image", "flow", "tree"].includes(block.kind)) {
       update(block.id, {
         text: block.text.slice(0, target.start) + `[${number}]` + block.text.slice(target.end),
       });
@@ -313,7 +320,19 @@ export default function BlockEditor({
           <details className="structured-fields">
             <summary>More blocks</summary>
             <div className="add-blocks" aria-label="Add content block">
-              {(["ordered", "flow", "pearl", "clinical", "trap", "detail"] as const).map((kind) => (
+              {(
+                [
+                  "ordered",
+                  "flow",
+                  "tree",
+                  "key",
+                  "pearl",
+                  "clinical",
+                  "trap",
+                  "mnemonic",
+                  "detail",
+                ] as const
+              ).map((kind) => (
                 <button type="button" className="secondary" key={kind} onClick={() => add(kind)}>
                   <Plus size={14} />
                   {kinds[kind]}
@@ -568,7 +587,19 @@ export default function BlockEditor({
           <details className="structured-fields">
             <summary>More blocks</summary>
             <div className="add-blocks" aria-label="Add content block">
-              {(["ordered", "flow", "pearl", "clinical", "trap", "detail"] as const).map((kind) => (
+              {(
+                [
+                  "ordered",
+                  "flow",
+                  "tree",
+                  "key",
+                  "pearl",
+                  "clinical",
+                  "trap",
+                  "mnemonic",
+                  "detail",
+                ] as const
+              ).map((kind) => (
                 <button type="button" className="secondary" key={kind} onClick={() => add(kind)}>
                   <Plus size={14} />
                   {kinds[kind]}
