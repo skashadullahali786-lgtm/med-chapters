@@ -37,7 +37,11 @@ $WRANGLER whoami 2>&1 | grep -iv "proxy" | sed -n '1,12p'
 ask "Is that your Med Chapters Cloudflare account?"
 
 step "3/5 Backup of live articles and images (read-only)"
-node scripts/backup.mjs
+if ! node scripts/backup.mjs; then
+  echo "The database was backed up, but some images could not be downloaded (reasons above)."
+  echo "Deploying does not change or delete any images or articles."
+  ask "Deploy anyway?"
+fi
 
 step "4/5 Production build"
 ID=$($WRANGLER d1 list --json 2>/dev/null | node -e '

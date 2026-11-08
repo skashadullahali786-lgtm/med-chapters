@@ -195,7 +195,13 @@ function backup() {
       { cwd: root, encoding: "utf8" },
     );
     if (result.status !== 0 || !existsSync(file)) {
-      missing.push({ key: item.key, reason: "not found in bucket or download failed" });
+      const why = `${result.stderr || ""}\n${result.stdout || ""}`
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line && !/proxy|wrangler \d|^[─-]+$/i.test(line))
+        .slice(-2)
+        .join(" ");
+      missing.push({ key: item.key, reason: why || "not found in bucket or download failed" });
       continue;
     }
     const bytes = readFileSync(file).length;
