@@ -16,6 +16,8 @@ const decoder = new TextDecoder("utf-8", { fatal: true });
 const captionSchema = z.object({
   heading: z.string().trim().max(300).default(""),
   caption: z.string().trim().min(1).max(1000),
+  /** Source and licence, e.g. "Original illustration". Optional for older packages. */
+  credit: z.string().trim().max(200).optional(),
 });
 const captionListSchema = z
   .array(
@@ -23,6 +25,7 @@ const captionListSchema = z
       file: z.string().trim().min(1),
       after_heading: captionSchema.shape.heading,
       caption: captionSchema.shape.caption,
+      credit: captionSchema.shape.credit,
     }),
   )
   .max(12);
@@ -44,7 +47,8 @@ function readCaptions(text: string, name: string) {
   }
   const list = entries?.success
     ? entries.data.map(
-        ({ file, after_heading, caption }) => [file, { heading: after_heading, caption }] as const,
+        ({ file, after_heading, caption, credit }) =>
+          [file, { heading: after_heading, caption, credit }] as const,
       )
     : keyed?.success
       ? Object.entries(keyed.data)
@@ -162,6 +166,7 @@ export function readArticlePackage(bytes: Uint8Array) {
       type: mimeTypes[extension],
       heading: caption?.heading ?? "",
       caption: caption?.caption ?? name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "),
+      credit: caption?.credit ?? "",
     };
   });
   if (images.length > 12) throw new Error("Include up to 12 illustrations per ZIP.");
@@ -191,7 +196,7 @@ export function packageImageHeading(
 
 export function placePackageImages(
   body: string,
-  images: Array<{ heading: string; caption: string; url: string }>,
+  images: Array<{ heading: string; caption: string; url: string; credit?: string }>,
 ) {
   const lines = body.split("\n");
   const placements = new Map<number, string[]>();
@@ -203,7 +208,14 @@ export function placePackageImages(
         ? -1
         : lines.findIndex((line, index) => index > heading && /^#{1,3}\s/.test(line));
     const at = next < 0 ? lines.length : next;
-    const markdown = "![" + image.caption.replace(/[\[\]\r\n]/g, " ") + "](" + image.url + ")";
+    const credit = (image.credit ?? "").replace(/["\r\n]/g, " ").trim();
+    const markdown =
+      "![" +
+      image.caption.replace(/[\[\]\r\n]/g, " ") +
+      "](" +
+      image.url +
+      (credit ? ` "${credit}"` : "") +
+      ")";
     placements.set(at, [...(placements.get(at) ?? []), markdown]);
   }
   return [...lines, ""]

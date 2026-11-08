@@ -31,7 +31,7 @@ Every fact in a visual must also appear in that section's bullets. Branching alg
 ### Labelled diagrams and image credits
 
 - A ```` ```diagram ```` block holds an uploaded original or licensed image and numbered labels: `image: /api/media?id=…`, `caption: …`, `credit: …`, then one `x, y | Label` line per label (x and y are percentages). Editors upload the image and click it to place labels (Blocks or Document view → More blocks → Labelled diagram). Readers can study the labels or use **Test me**, which hides them and asks for each structure in turn (image occlusion with a first-try score).
-- Ordinary images carry their source and licence in the Markdown title: `![Caption](/api/media?id=… "Original illustration")`. The editors have a **Source and licence** field. Review advises when a credit is missing or when a diagram has fewer than two labels.
+- Ordinary images carry their source and licence in the Markdown title: `![Caption](/api/media?id=… "Original illustration")`. The editors have a **Source and licence** field. Review advises when a credit is missing or when a diagram has fewer than two labels. ZIP imports read the credit from `visual_captions.json` (`[{"file", "after_heading", "caption", "credit"}]`); older caption files without a credit still import.
 
 ### Clinical cases
 

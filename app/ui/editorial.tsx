@@ -359,7 +359,7 @@ export default function Editorial({ user, articles, reload, notify }: Props) {
             : `${format}: ${visualFormats[format]}`,
         ),
         chapterVisualFocus.trim() && `Visual focus: ${chapterVisualFocus.trim()}`,
-        "Return image visuals as separate PNG or WebP files with a caption and the chapter heading where each belongs. If you cannot render an image, provide a separate illustration brief for it. Keep the chapter independently importable. Do not insert placeholders, image URLs or separate visual briefs into the chapter output.",
+        'Return image visuals as separate PNG or WebP files with a caption, the chapter heading where each belongs and its source and licence ("Original illustration" for your own work). For a ZIP import, add visual_captions.json: an array of {"file", "after_heading", "caption", "credit"} entries, one per image. If you cannot render an image, provide a separate illustration brief for it. Keep the chapter independently importable. Do not insert placeholders, image URLs or separate visual briefs into the chapter output.',
       ]
         .filter(Boolean)
         .join("\n")

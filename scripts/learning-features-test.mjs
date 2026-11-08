@@ -6,7 +6,7 @@ import { registerHooks } from "node:module";
 registerHooks({
   resolve(specifier, context, nextResolve) {
     const internal =
-      /^\.\/(blocks|brand|content|note-format|topic-blueprints|diagram|clinical-case|topic-links|revision-sheet)$/.test(
+      /^\.\/(blocks|brand|content|note-format|topic-blueprints|diagram|clinical-case|topic-links|revision-sheet|article-evidence|article-package)$/.test(
         specifier,
       ) && context.parentURL?.includes("/lib/");
     return nextResolve(internal ? specifier + ".ts" : specifier, context);
@@ -196,6 +196,44 @@ assert.match(revisionNoteFormat, /\[\[topic-slug\]\]/);
 assert.match(revisionNoteFormat, /"case" field/);
 assert.match(revisionNoteFormat, /source and licence/);
 
+// 9. ZIP packages: visual_captions.json may carry a credit; older caption files still work.
+const { zipSync, strToU8 } = await import("fflate");
+const { readArticlePackage, placePackageImages } = await import("../lib/article-package.ts");
+const png = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
+const pkg = (captions) =>
+  zipSync({
+    "article.json": strToU8(JSON.stringify({ schemaVersion: 1, article: seed })),
+    "visual_captions.json": strToU8(JSON.stringify(captions)),
+    "pinna.png": png,
+  });
+const withCredit = readArticlePackage(
+  pkg([
+    {
+      file: "pinna.png",
+      after_heading: "Pinna landmarks",
+      caption: "Pinna landmarks",
+      credit: "Original illustration",
+    },
+  ]),
+);
+assert.equal(withCredit.images[0].credit, "Original illustration");
+const placed = placePackageImages("## Pinna landmarks\n\nText", [
+  { ...withCredit.images[0], url: media },
+]);
+assert.match(placed, /!\[Pinna landmarks\]\(\/api\/media\?id=[^ ]+ "Original illustration"\)/);
+assert.equal(
+  parseBlocks(placed).find((block) => block.kind === "image").credit,
+  "Original illustration",
+);
+const legacyPackage = readArticlePackage(
+  pkg({ "pinna.png": { heading: "Pinna landmarks", caption: "Pinna landmarks" } }),
+);
+assert.equal(legacyPackage.images[0].credit, "");
+assert.doesNotMatch(
+  placePackageImages("## Pinna landmarks", [{ ...legacyPackage.images[0], url: media }]),
+  /"/,
+);
+
 console.log(
-  "Learning features: image credits, labelled diagrams, clinical cases, case-linked MCQs, chapter connections, revision sheet, offline export and advisories passed.",
+  "Learning features: image credits, labelled diagrams, clinical cases, case-linked MCQs, chapter connections, revision sheet, offline export, ZIP image credits and advisories passed.",
 );
