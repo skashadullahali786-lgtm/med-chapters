@@ -133,6 +133,17 @@ const structured = articleReviewFindings({ ...seed, body }).map((finding) => fin
 assert(!structured.some((message) => message.includes("Key Concept box")));
 assert(!structured.some((message) => message.includes("classification tree or table")));
 
+// Only the teaching sequence is suggested (no competing subject outline), and a section's bold
+// takeaway line is not counted as an uncited block.
+const takeawayOnly = articleReviewFindings({
+  ...seed,
+  body: "## 1. Overview\n**Core idea in one line.**\n\n- Cited point [1]",
+}).map((finding) => finding.message);
+assert(!takeawayOnly.some((message) => message.startsWith("Subject/topic structure")));
+assert(
+  !takeawayOnly.some((message) => /educational blocks have no numbered citations/.test(message)),
+);
+
 console.log(
   "Structured notes: tree and callout round-trips, editor and offline rendering, topic blueprints, prompt rules and advisories passed.",
 );

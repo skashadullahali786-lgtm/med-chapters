@@ -3,7 +3,6 @@ import { articleSchema, type Article } from "./content";
 import { parseBlocks, safeImage } from "./blocks";
 import { parseDiagram } from "./diagram";
 import type { ArticleEvidence } from "./article-evidence";
-import { topicStructure } from "./note-format";
 import { blueprints, detectTopicType } from "./topic-blueprints";
 
 export const articleImportV1 = z.object({
@@ -277,7 +276,6 @@ export function articleReviewFindings(article: Article): NoteFinding[] {
     "Coverage",
     "Confirm essential topic-specific concepts against the retrieved sources; structural checks cannot determine completeness.",
   );
-  add("Coverage", topicStructure(article.subject, article.topic));
   const blueprint = blueprints[detectTopicType(article.subject, article.topic)];
   add(
     "Coverage",
@@ -305,7 +303,10 @@ export function articleReviewFindings(article: Article): NoteFinding[] {
         "trap",
         "pearl",
         "detail",
-      ].includes(block.kind) && !/\[\d+\]/.test(block.text),
+      ].includes(block.kind) &&
+      !/\[\d+\]/.test(block.text) &&
+      // A section's one-line bold takeaway summarises the cited bullets below it.
+      !(block.kind === "paragraph" && /^\*\*[^*\n].*\*\*[.:]?$/.test(block.text.trim())),
   );
   if (uncited.length)
     add(
