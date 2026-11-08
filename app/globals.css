@@ -2435,7 +2435,7 @@ button.subject-row-label:hover,
   padding: 4px;
   min-height: 30px;
 }
-.document-heading:hover select,
+.document-canvas:not(:focus-within) .document-heading:hover select,
 .document-heading:focus-within select {
   opacity: 1;
 }
@@ -2452,7 +2452,9 @@ button.subject-row-label:hover,
   border: 1px solid var(--line);
   border-radius: 4px;
 }
-.document-block:hover > .document-block-tools,
+/* One set of block tools at a time: the block being edited wins; hover shows them only
+   when nothing is being edited. */
+.document-canvas:not(:focus-within) .document-block:hover > .document-block-tools,
 .document-block:focus-within > .document-block-tools {
   opacity: 1;
   pointer-events: auto;
