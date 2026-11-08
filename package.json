@@ -20,7 +20,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "backup": "node scripts/backup.mjs",
-    "backup:schedule": "bash scripts/install-backup-schedule.sh"
+    "backup:schedule": "bash scripts/install-backup-schedule.sh",
+    "deploy:production": "bash scripts/deploy-production.sh"
   },
   "dependencies": {
     "clsx": "2.1.1",
