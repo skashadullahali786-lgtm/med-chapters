@@ -71,3 +71,4 @@ yarn-error.log*
 *.pages
 *.sql.backup
 /*.sql
+/.backup-local.wrangler.json

@@ -18,7 +18,9 @@
     "db:local": "node scripts/init-local-db.mjs",
     "migration:check": "node scripts/vercel-readiness.mjs",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "backup": "node scripts/backup.mjs",
+    "backup:schedule": "bash scripts/install-backup-schedule.sh"
   },
   "dependencies": {
     "clsx": "2.1.1",

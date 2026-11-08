@@ -42,6 +42,11 @@ Local environment files are optional for mock development. Copy `.env.example` o
 | `npm run build` | Current Vinext/Cloudflare build; not a Vercel build |
 | `npm start` | Runs the built Worker locally; does not deploy or simulate login |
 | `npm run migration:check` | Reports the native-Vercel blockers; expected to fail before the port |
+| `npm run format` / `npm run format:check` | Prettier formatting (CI fails on unformatted code) |
+| `npm run backup` | **Read-only** production D1 export + R2 figure/source download to `~/MedChapters-Backups`, followed by a restore drill |
+| `npm run backup -- --local` | Same, against the local emulator (safe for testing) |
+| `npm run backup -- --verify <folder>` | Restore drill only: reload a backup into a throwaway local D1 and check counts and checksums |
+| `npm run backup:schedule` | macOS: install the weekly backup (Sundays 21:07); `-- --uninstall` removes it |
 
 Original additional acceptance scripts remain in `scripts/`; consult the verification report for exactly which were run. Never point destructive test fixtures at production.
 
@@ -54,7 +59,7 @@ Original additional acceptance scripts remain in `scripts/`; consult the verific
 - References, claim evidence, retrieval gaps, review suggestions and medical approval controls. Draft edits preserve the last approved reader snapshot.
 - Single-tile interactive MCQs, missed questions, flashcards, spaced revision, progress, bookmarks and correction reports.
 
-Source code is not a content backup. Articles/MCQs/reference metadata are D1 records; article figures and private sources are R2 objects. See [backup requirements](docs/backup-requirements.md). The Git repository deliberately excludes these private records and uploads.
+Source code is not a content backup; use `npm run backup` (see [backup requirements](docs/backup-requirements.md)). Articles/MCQs/reference metadata are D1 records; article figures and private sources are R2 objects. See [backup requirements](docs/backup-requirements.md). The Git repository deliberately excludes these private records and uploads.
 
 ## Existing Cloudflare deployment
 
