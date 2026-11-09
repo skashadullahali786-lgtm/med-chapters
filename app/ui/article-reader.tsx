@@ -82,7 +82,6 @@ export default function ArticleReader({
 }: Props) {
   const router = useRouter();
   const [answers, setAnswers] = useState<Record<number, number>>({});
-  const [submitted, setSubmitted] = useState(false);
   const [retry, setRetry] = useState<number[] | null>(null);
   const [position, setPosition] = useState(0);
   const [direction, setDirection] = useState<"forward" | "backward">("forward");
@@ -290,13 +289,23 @@ export default function ArticleReader({
     requestAnimationFrame(() => questionHeading.current?.focus({ preventScroll: true }));
   }
 
-  function submit() {
-    setPosition(0);
-    setDirection("forward");
-    setSubmitted(true);
-    if (!preview && onAttempt) void onAttempt(answers, currentQuestions);
-    else if (!preview)
-      void onProgress({ score: Math.round((correctCount / article.mcqs.length) * 100) });
+  // Every question in the current round has an answer: show the score.
+  const complete =
+    currentQuestions.length > 0 && currentQuestions.every((index) => answers[index] !== undefined);
+
+  /** Answers are final once chosen: the answer and explanation appear straight away. */
+  function choose(index: number, option: number) {
+    if (answers[index] !== undefined) return;
+    const next = { ...answers, [index]: option };
+    setAnswers(next);
+    if (preview) return;
+    const done = currentQuestions.every((item) => next[item] !== undefined);
+    // Record this answer; the last one of a round carries all answers so the score is saved.
+    if (onAttempt) void onAttempt(done ? next : { [index]: option }, [index]);
+    else if (done) {
+      const correct = article.mcqs.filter((question, item) => next[item] === question.answer);
+      void onProgress({ score: Math.round((correct.length / article.mcqs.length) * 100) });
+    }
   }
 
   function tryAgain() {
@@ -313,7 +322,6 @@ export default function ArticleReader({
     );
     setPosition(0);
     setDirection("forward");
-    setSubmitted(false);
   }
 
   return (
@@ -656,6 +664,7 @@ export default function ArticleReader({
                   >
                     {currentQuestions.slice(position, position + 1).map((index) => {
                       const question = article.mcqs[index];
+                      const shown = answers[index] !== undefined;
                       return (
                         <Fragment key={index}>
                           {question.case && (
@@ -688,9 +697,9 @@ export default function ArticleReader({
                                   className={
                                     "option " +
                                     (answers[index] === optionIndex ? "selected " : "") +
-                                    (submitted && optionIndex === question.answer
+                                    (shown && optionIndex === question.answer
                                       ? "correct"
-                                      : submitted && answers[index] === optionIndex
+                                      : shown && answers[index] === optionIndex
                                         ? "incorrect"
                                         : "")
                                   }
@@ -701,21 +710,19 @@ export default function ArticleReader({
                                     name={"question-" + index}
                                     value={optionIndex}
                                     checked={answers[index] === optionIndex}
-                                    disabled={submitted}
-                                    onChange={() =>
-                                      setAnswers({ ...answers, [index]: optionIndex })
-                                    }
+                                    disabled={shown}
+                                    onChange={() => choose(index, optionIndex)}
                                   />
                                   <span className="option-letter">{"ABCD"[optionIndex]}</span>
                                   <span>{option}</span>
-                                  {submitted && optionIndex === question.answer && (
+                                  {shown && optionIndex === question.answer && (
                                     <Check size={16} aria-label="Correct answer" />
                                   )}
                                 </label>
                               ))}
                             </div>
-                            {submitted && (
-                              <div className="explanation">
+                            {shown && (
+                              <div className="explanation" aria-live="polite">
                                 <h3>
                                   {answers[index] === question.answer ? "Correct" : "Incorrect"}
                                 </h3>
@@ -757,29 +764,23 @@ export default function ArticleReader({
                       Previous
                     </button>
                     {position + 1 < currentQuestions.length && (
-                      <button className="primary" onClick={() => moveQuestion(1)}>
-                        Next <ChevronRight size={16} aria-hidden="true" />
+                      <button
+                        className={
+                          answers[currentQuestions[position]] !== undefined
+                            ? "primary"
+                            : "secondary"
+                        }
+                        onClick={() => moveQuestion(1)}
+                      >
+                        {answers[currentQuestions[position]] !== undefined ? "Next" : "Skip"}{" "}
+                        <ChevronRight size={16} aria-hidden="true" />
                       </button>
                     )}
-                    {!submitted &&
-                      (position + 1 === currentQuestions.length ||
-                        currentQuestions.every((index) => answers[index] !== undefined)) && (
-                        <button
-                          className="primary"
-                          disabled={
-                            pending ||
-                            currentQuestions.some((index) => answers[index] === undefined)
-                          }
-                          onClick={submit}
-                        >
-                          Check answers
-                        </button>
-                      )}
                   </div>
                 </div>
               )}
               <LockNotice lock={article.lock} part="practice" slug={article.slug} />
-              {submitted && (
+              {complete && (
                 <div className="score" role="status">
                   <strong>
                     {correctCount} / {article.mcqs.length} correct

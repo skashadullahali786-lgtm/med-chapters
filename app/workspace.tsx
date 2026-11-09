@@ -182,26 +182,28 @@ export default function Workspace({
     }
   }
 
-  async function recordAttempt(answers: Record<number, number>, attempted: number[]) {
-    if (!initialArticle || !signedIn || savingProgress) return;
-    setSavingProgress(true);
-    try {
-      const slug = initialArticle.slug;
-      const result = await post<{ progress: StudyProgress }>("/api/study", {
-        action: "attempt",
-        slug,
-        attempted,
-        answers: Object.entries(answers).map(([index, selected]) => ({
-          index: Number(index),
-          selected,
-        })),
-      });
-      setProgress((current) => ({ ...current, [slug]: result.progress }));
-    } catch (failure) {
-      notify(message(failure));
-    } finally {
-      setSavingProgress(false);
-    }
+  // Answers are saved one at a time, in order, so quick taps never drop an answer.
+  const attemptQueue = useRef(Promise.resolve());
+  function recordAttempt(answers: Record<number, number>, attempted: number[]) {
+    if (!initialArticle || !signedIn) return Promise.resolve();
+    const slug = initialArticle.slug;
+    attemptQueue.current = attemptQueue.current.then(async () => {
+      try {
+        const result = await post<{ progress: StudyProgress }>("/api/study", {
+          action: "attempt",
+          slug,
+          attempted,
+          answers: Object.entries(answers).map(([index, selected]) => ({
+            index: Number(index),
+            selected,
+          })),
+        });
+        setProgress((current) => ({ ...current, [slug]: result.progress }));
+      } catch (failure) {
+        notify(message(failure));
+      }
+    });
+    return attemptQueue.current;
   }
 
   const library = published.some((article) => article.slug === seed.slug)
