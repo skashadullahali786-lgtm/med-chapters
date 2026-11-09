@@ -90,4 +90,44 @@ const loose = {
 };
 assert.deepEqual(suggestedEvidenceRows(loose, []), ["Give paracetamol 15 mg/kg per dose. [1]"]);
 
+// 6. Questions, flashcards and pearls are grouped into one row each, not one per line.
+const withPractice = {
+  ...article,
+  pearls: ["Vitamin K 1 mg IM prevents bleeding."],
+  flashcards: [{ front: "Dose of IVIG?", back: "0.5–1 g/kg over 2 hours." }],
+  mcqs: [
+    {
+      question: "A baby has bilirubin 12 mg/dL at 4 weeks. Next step?",
+      options: ["a", "b", "c", "d"],
+      answer: 0,
+      explanations: ["12 mg/dL needs no phototherapy.", "x", "y", "z"],
+      clue: "clue",
+      trap: "trap",
+      takeaway: "take",
+    },
+  ],
+};
+const rows = suggestedEvidenceRows(withPractice, [
+  verified("Section: Overview"),
+  verified("Section: Management"),
+]);
+assert.deepEqual(
+  rows.sort(),
+  [
+    sectionClaim("Flashcards"),
+    sectionClaim("Practice questions"),
+    sectionClaim("Rapid recall"),
+  ].sort(),
+);
+assert.deepEqual(
+  clinicalEvidenceIssues(withPractice, [
+    verified("Section: Overview"),
+    verified("Section: Management"),
+    verified("Section: Flashcards"),
+    verified("Section: Practice questions"),
+    verified("Section: Rapid recall"),
+  ]),
+  [],
+);
+
 console.log("Evidence gate tests passed.");

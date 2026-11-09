@@ -126,9 +126,38 @@ const normalizedClaim = (text: string) =>
     .replace(/\s+/g, " ")
     .trim()
     .toLowerCase();
+const priorityPattern =
+  /\b\d+(?:\.\d+)?\s*(?:mg|mcg|µg|g|kg|mL|IU|units?|mmHg|mmol\/L)\b|\b(?:diagnostic criteria|contraindicat\w*|first.line|treatment algorithm|management algorithm)\b/i;
+
+/** Priority lines outside the body, labelled with the part of the chapter they come from. */
+function partClaims(article: Article) {
+  const parts: Array<[string, string[]]> = [
+    ["Summary", [article.summary]],
+    ["Rapid recall", article.pearls],
+    ["Flashcards", (article.flashcards ?? []).flatMap((card) => [card.front, card.back])],
+    [
+      "Practice questions",
+      article.mcqs.flatMap((q) => [
+        q.case ?? "",
+        q.question,
+        ...q.options,
+        ...q.explanations,
+        q.clue,
+        q.trap,
+        q.takeaway,
+      ]),
+    ],
+  ];
+  return parts.flatMap(([section, texts]) =>
+    texts
+      .flatMap((text) => text.split("\n"))
+      .filter((line) => priorityPattern.test(line.replace(/\*/g, "")))
+      .map((claim) => ({ claim, section })),
+  );
+}
+
 export function priorityClinicalClaims(article: Article) {
-  const priority =
-    /\b\d+(?:\.\d+)?\s*(?:mg|mcg|µg|g|kg|mL|IU|units?|mmHg|mmol\/L)\b|\b(?:diagnostic criteria|contraindicat\w*|first.line|treatment algorithm|management algorithm)\b/i;
+  const priority = priorityPattern;
   const claims: string[] = [];
   let clinicalLevel: number | undefined;
   for (const line of article.body.split("\n")) {
@@ -148,24 +177,7 @@ export function priorityClinicalClaims(article: Article) {
     const meaningful = plain.trim() && !/^\s*(?:```|>\s*\[!|!\[|\|[\s|:-]+$)/.test(plain);
     if (meaningful && (clinicalLevel !== undefined || priority.test(plain))) claims.push(line);
   }
-  const texts = [
-    article.summary,
-    ...article.pearls,
-    ...(article.flashcards ?? []).flatMap((card) => [card.front, card.back]),
-    ...article.mcqs.flatMap((q) => [
-      q.question,
-      ...q.options,
-      ...q.explanations,
-      q.clue,
-      q.trap,
-      q.takeaway,
-    ]),
-  ];
-  claims.push(
-    ...texts
-      .flatMap((text) => text.split("\n"))
-      .filter((line) => priority.test(line.replace(/\*/g, ""))),
-  );
+  claims.push(...partClaims(article).map((item) => item.claim));
   return [...new Set(claims)];
 }
 
@@ -195,8 +207,9 @@ export function unverifiedClinicalClaims(article: Article, evidence: ArticleEvid
       .map((entry) => normalizedClaim(entry.claim)),
   );
   const sections = sectionOf(article.body);
+  const parts = new Map(partClaims(article).map((item) => [item.claim, item.section]));
   return priorityClinicalClaims(article)
-    .map((claim) => ({ claim, section: sections.get(claim) ?? "" }))
+    .map((claim) => ({ claim, section: sections.get(claim) ?? parts.get(claim) ?? "" }))
     .filter(
       ({ claim, section }) =>
         !verified.has(normalizedClaim(claim)) &&
