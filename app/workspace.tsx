@@ -206,9 +206,11 @@ export default function Workspace({
     return attemptQueue.current;
   }
 
-  const library = published.some((article) => article.slug === seed.slug)
-    ? published
-    : [seed, ...published];
+  // The built-in sample chapter appears only in local development, never on the live site.
+  const library =
+    !import.meta.env.DEV || published.some((article) => article.slug === seed.slug)
+      ? published
+      : [seed, ...published];
   const resume =
     readingPosition && library.find((article) => article.slug === readingPosition.slug);
   const filtered = library

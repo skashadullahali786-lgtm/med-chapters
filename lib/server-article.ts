@@ -58,7 +58,9 @@ async function readerArticles(slug?: string): Promise<Article[]> {
 }
 
 export async function publishedArticle(slug: string): Promise<Article | null> {
-  return (await readerArticles(slug))[0] ?? (slug === seed.slug ? seed : null);
+  return (
+    (await readerArticles(slug))[0] ?? (import.meta.env.DEV && slug === seed.slug ? seed : null)
+  );
 }
 
 export async function publishedLibrary(): Promise<Article[]> {

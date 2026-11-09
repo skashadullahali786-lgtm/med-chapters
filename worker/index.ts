@@ -20,6 +20,10 @@ const worker = {
     ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>,
   ) {
     if (__MED_CHAPTERS_DIRECT__) {
+      // One public address: the workers.dev URL permanently redirects to the custom domain.
+      const url = new URL(request.url);
+      if (url.hostname.endsWith(".workers.dev"))
+        return Response.redirect("https://medchapters.in" + url.pathname + url.search, 308);
       // Identity headers are only ever set here, from a verified Cloudflare Access token.
       const headers = new Headers(request.headers);
       for (const name of [...headers.keys()])

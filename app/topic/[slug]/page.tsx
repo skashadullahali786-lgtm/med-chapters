@@ -7,7 +7,13 @@ import Workspace from "@/app/workspace";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const a = await getArticle((await params).slug);
-  return { title: a ? `${a.title} · ${brandName}` : "Topic not found", description: a?.summary };
+  if (!a) return { title: "Topic not found", robots: { index: false } };
+  return {
+    title: `${a.title} · ${brandName}`,
+    description: a.summary,
+    alternates: { canonical: "/topic/" + a.slug },
+    openGraph: { title: a.title, description: a.summary, type: "article" },
+  };
 }
 export default async function Topic({ params }: { params: Promise<{ slug: string }> }) {
   const a = await getArticle((await params).slug);

@@ -1,0 +1,32 @@
+import { siteUrl } from "@/lib/brand";
+import { publishedLibrary } from "@/lib/server-article";
+
+/** Public pages and every approved chapter, for search engines. */
+export async function GET() {
+  const chapters = await publishedLibrary();
+  const entries = [
+    { path: "/", lastmod: undefined as string | undefined },
+    ...chapters.map((article) => ({
+      path: "/topic/" + article.slug,
+      lastmod: article.reviewedAt ?? article.updatedAt,
+    })),
+    { path: "/premium", lastmod: undefined },
+    { path: "/privacy", lastmod: undefined },
+    { path: "/terms", lastmod: undefined },
+  ];
+  const xml =
+    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    entries
+      .map(
+        ({ path, lastmod }) =>
+          `  <url><loc>${siteUrl}${path}</loc>${lastmod ? `<lastmod>${lastmod.slice(0, 10)}</lastmod>` : ""}</url>`,
+      )
+      .join("\n") +
+    "\n</urlset>\n";
+  return new Response(xml, {
+    headers: {
+      "Content-Type": "application/xml; charset=utf-8",
+      "Cache-Control": "public, max-age=3600",
+    },
+  });
+}

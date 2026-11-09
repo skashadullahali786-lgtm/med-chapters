@@ -6,7 +6,7 @@ import { safeReturnPath } from "@/lib/reader-session";
 import { premiumFeatures } from "@/lib/plans";
 import { getViewer, sessionSecret } from "@/app/viewer";
 export const dynamic = "force-dynamic";
-export const metadata = { title: `Sign in · ${brandName}` };
+export const metadata = { title: `Sign in · ${brandName}`, robots: { index: false } };
 
 type SearchParams = Record<string, string | string[] | undefined>;
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
