@@ -270,16 +270,19 @@ export default function ContentEnhancement({
                   <button className="text-button" onClick={() => setEditing([...editing, index])}>
                     Edit
                   </button>
-                  {!required(index) && (
-                    <button
-                      className="text-button"
-                      onClick={() =>
-                        onEvidenceChange(evidence.filter((_, position) => position !== index))
-                      }
-                    >
-                      Remove
-                    </button>
-                  )}
+                  <button
+                    className="text-button"
+                    title={
+                      required(index)
+                        ? "Removing it unverifies this part; it will need checking again to publish."
+                        : undefined
+                    }
+                    onClick={() =>
+                      onEvidenceChange(evidence.filter((_, position) => position !== index))
+                    }
+                  >
+                    Remove
+                  </button>
                 </span>
               </div>
             );
@@ -366,19 +369,34 @@ export default function ContentEnhancement({
                     Same source as above
                   </button>
                 )}
-                {required(index) ? (
-                  <span className="muted evidence-required">
-                    Needed: this part of the chapter has doses or thresholds to check.
-                  </span>
-                ) : (
+                {entry.status !== "Verified" && (
                   <button
                     className="secondary"
-                    onClick={() =>
-                      onEvidenceChange(evidence.filter((_, position) => position !== index))
-                    }
+                    title="For parts you checked from your own clinical knowledge. Recorded as such in the revision history."
+                    onClick={() => {
+                      update({
+                        source: entry.source.trim() || "Editor's own clinical review",
+                        locator: "Reviewed by editor without a specific page",
+                        status: "Verified",
+                      });
+                      setEditing(editing.filter((item) => item !== index));
+                    }}
                   >
-                    Remove
+                    I reviewed it myself
                   </button>
+                )}
+                <button
+                  className="secondary"
+                  onClick={() =>
+                    onEvidenceChange(evidence.filter((_, position) => position !== index))
+                  }
+                >
+                  Remove
+                </button>
+                {required(index) && (
+                  <span className="muted evidence-required">
+                    Needed to publish: this part has doses or thresholds.
+                  </span>
                 )}
               </div>
             </fieldset>
