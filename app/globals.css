@@ -140,19 +140,17 @@ p {
   letter-spacing: -0.8px;
 }
 .brand-mark {
-  position: relative;
   width: 34px;
-  height: 30px;
+  height: 34px;
   flex: none;
   overflow: hidden;
-  border-radius: 5px;
+  border-radius: 7px;
   background: white;
 }
 .brand-mark img {
-  position: absolute;
-  max-width: none;
-  top: -7px;
-  left: -11px;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .app-header nav {
   display: flex;

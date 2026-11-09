@@ -275,7 +275,7 @@ export default function Workspace({
           }}
         >
           <span className="brand-mark" aria-hidden="true">
-            <img src="/med-chapters.png" width={56} height={56} alt="" />
+            <img src="/icon-192.png" width={56} height={56} alt="" />
           </span>
           {brandName}
         </Link>
