@@ -3823,3 +3823,47 @@ details[open] > summary .clinical-case-reveal {
     margin: 18px -6px;
   }
 }
+@media (max-width: 620px) {
+  /* Chapter tools on one swipeable line. */
+  .chapter-tools,
+  .chapter-tools .reading-controls {
+    flex-wrap: nowrap;
+    gap: 0;
+  }
+  .chapter-tools {
+    width: 100%;
+    margin-inline-start: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chapter-tools::-webkit-scrollbar {
+    display: none;
+  }
+  .chapter-tools .icon-button {
+    flex: none;
+    width: 36px;
+    height: 36px;
+  }
+  .mobile-directory > summary {
+    min-height: 34px;
+  }
+  .reading-outline > summary,
+  .reading-outline details > summary {
+    padding-block: 8px;
+  }
+  .reading-layout.with-directory {
+    gap: 10px;
+  }
+  .topic-glance {
+    margin: 4px 0 0;
+    gap: 4px 10px;
+  }
+  .reader-tabs {
+    margin: 16px 0 14px;
+  }
+}
+@media (max-width: 620px) {
+  .reading-outline {
+    padding: 2px 12px;
+  }
+}
