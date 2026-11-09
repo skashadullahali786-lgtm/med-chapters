@@ -169,19 +169,68 @@ export function priorityClinicalClaims(article: Article) {
   return [...new Set(claims)];
 }
 
-export function clinicalEvidenceIssues(article: Article, evidence: ArticleEvidence) {
+/** Heading text each body line sits under ("" outside any section). */
+function sectionOf(body: string) {
+  const map = new Map<string, string>();
+  let current = "";
+  for (const line of body.split("\n")) {
+    const heading = /^#{1,3}\s+(.+)/.exec(line);
+    if (heading) current = heading[1].replace(/\*/g, "").trim();
+    else if (!map.has(line)) map.set(line, current);
+  }
+  return map;
+}
+
+export const sectionClaim = (heading: string) => "Section: " + heading;
+
+/**
+ * Priority claims still lacking verified evidence. One verified entry can cover a whole section
+ * ("Section: Management") or a single line, so a reviewer checks each section once against its
+ * source instead of typing every line.
+ */
+export function unverifiedClinicalClaims(article: Article, evidence: ArticleEvidence) {
+  const verified = new Set(
+    evidence
+      .filter((entry) => entry.status === "Verified" && entry.source.trim() && entry.locator.trim())
+      .map((entry) => normalizedClaim(entry.claim)),
+  );
+  const sections = sectionOf(article.body);
   return priorityClinicalClaims(article)
+    .map((claim) => ({ claim, section: sections.get(claim) ?? "" }))
     .filter(
-      (claim) =>
-        !evidence.some(
-          (entry) =>
-            entry.status === "Verified" &&
-            entry.source.trim() &&
-            entry.locator.trim() &&
-            normalizedClaim(entry.claim) === normalizedClaim(claim),
-        ),
-    )
-    .map((claim) => `Priority clinical claim needs verified source evidence: ${claim.trim()}`);
+      ({ claim, section }) =>
+        !verified.has(normalizedClaim(claim)) &&
+        !(section && verified.has(normalizedClaim(sectionClaim(section)))),
+    );
+}
+
+export function clinicalEvidenceIssues(article: Article, evidence: ArticleEvidence) {
+  const missing = unverifiedClinicalClaims(article, evidence);
+  const bySection = new Map<string, number>();
+  for (const { section } of missing)
+    if (section) bySection.set(section, (bySection.get(section) ?? 0) + 1);
+  return [
+    ...[...bySection].map(
+      ([section, count]) =>
+        `Priority clinical claim needs verified source evidence: section "${section}" (${count} clinical line${count === 1 ? "" : "s"})`,
+    ),
+    ...missing
+      .filter(({ section }) => !section)
+      .map(
+        ({ claim }) => `Priority clinical claim needs verified source evidence: ${claim.trim()}`,
+      ),
+  ];
+}
+
+/** Checklist rows to add: one per unverified section, one per stray line, none already listed. */
+export function suggestedEvidenceRows(article: Article, evidence: ArticleEvidence) {
+  const listed = new Set(evidence.map((entry) => normalizedClaim(entry.claim)));
+  const rows: string[] = [];
+  for (const { claim, section } of unverifiedClinicalClaims(article, evidence)) {
+    const text = section ? sectionClaim(section) : claim.trim();
+    if (!listed.has(normalizedClaim(text)) && !rows.includes(text)) rows.push(text);
+  }
+  return rows;
 }
 
 export type NoteFinding = {

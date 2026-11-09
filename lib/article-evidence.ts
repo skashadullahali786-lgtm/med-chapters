@@ -19,7 +19,7 @@ export const articleEvidenceSchema = z
         message: "A verified claim requires a source and evidence locator.",
       }),
   )
-  .max(30);
+  .max(60);
 
 export type ArticleEvidence = z.infer<typeof articleEvidenceSchema>;
 

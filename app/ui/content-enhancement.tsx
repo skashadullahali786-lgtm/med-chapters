@@ -4,7 +4,11 @@ import { useState } from "react";
 import { parseBlocks } from "@/lib/blocks";
 import { evidenceStatuses, type ArticleEvidence } from "@/lib/article-evidence";
 import type { Article } from "@/lib/content";
-import { articleReviewFindings, clinicalEvidenceIssues } from "@/lib/article-import";
+import {
+  articleReviewFindings,
+  clinicalEvidenceIssues,
+  suggestedEvidenceRows,
+} from "@/lib/article-import";
 
 type Props = {
   article: Article;
@@ -28,6 +32,7 @@ export default function ContentEnhancement({
   onRestore,
 }: Props) {
   const [dismissed, setDismissed] = useState<string[]>([]);
+  const suggestedRows = suggestedEvidenceRows(article, evidence);
   const blocks = parseBlocks(article.body);
   const hasHeadings = blocks.some((block) => block.kind === "heading");
   const repeated = [
@@ -161,8 +166,41 @@ export default function ContentEnhancement({
           </ul>
         </details>
       )}
-      <details>
-        <summary>Claim evidence ({evidence.length})</summary>
+      <details open={evidence.some((entry) => entry.status !== "Verified") || undefined}>
+        <summary>
+          Claim evidence ({evidence.filter((entry) => entry.status === "Verified").length}/
+          {evidence.length} verified)
+        </summary>
+        <p className="muted evidence-help">
+          Check each clinical section once against your source: pick the source, type the page or
+          section, then Verify. One &quot;Section: …&quot; row covers every dose and criterion in
+          that section.
+        </p>
+        {suggestedRows.length > 0 && (
+          <button
+            className="primary"
+            disabled={evidence.length + suggestedRows.length > 60}
+            onClick={() =>
+              onEvidenceChange([
+                ...evidence,
+                ...suggestedRows.map((claim) => ({
+                  claim,
+                  source: "",
+                  locator: "",
+                  status: "Needs review" as const,
+                })),
+              ])
+            }
+          >
+            Add {suggestedRows.length} checklist row{suggestedRows.length === 1 ? "" : "s"} for
+            flagged claims
+          </button>
+        )}
+        <datalist id="evidence-sources">
+          {article.references.map((reference, index) => (
+            <option key={index} value={reference.title} />
+          ))}
+        </datalist>
         {evidence.map((entry, index) => {
           const update = (change: Partial<ArticleEvidence[number]>) =>
             onEvidenceChange(
@@ -188,6 +226,8 @@ export default function ContentEnhancement({
                   Source
                   <input
                     value={entry.source}
+                    list="evidence-sources"
+                    placeholder="Pick a reference or type a source"
                     maxLength={500}
                     onChange={(event) =>
                       update({ source: event.target.value, status: "Needs review" })
@@ -225,20 +265,44 @@ export default function ContentEnhancement({
                   </select>
                 </label>
               </div>
-              <button
-                className="secondary"
-                onClick={() =>
-                  onEvidenceChange(evidence.filter((_, position) => position !== index))
-                }
-              >
-                Remove claim
-              </button>
+              <div className="button-row">
+                <button
+                  className="primary"
+                  disabled={
+                    entry.status === "Verified" || !entry.source.trim() || !entry.locator.trim()
+                  }
+                  title={
+                    !entry.source.trim() || !entry.locator.trim()
+                      ? "Add the source and page or section first"
+                      : undefined
+                  }
+                  onClick={() => update({ status: "Verified" })}
+                >
+                  {entry.status === "Verified" ? "Verified ✓" : "Verify"}
+                </button>
+                {index > 0 && !entry.source && evidence[index - 1].source && (
+                  <button
+                    className="secondary"
+                    onClick={() => update({ source: evidence[index - 1].source })}
+                  >
+                    Same source as above
+                  </button>
+                )}
+                <button
+                  className="secondary"
+                  onClick={() =>
+                    onEvidenceChange(evidence.filter((_, position) => position !== index))
+                  }
+                >
+                  Remove
+                </button>
+              </div>
             </fieldset>
           );
         })}
         <button
           className="secondary"
-          disabled={evidence.length >= 30}
+          disabled={evidence.length >= 60}
           onClick={() =>
             onEvidenceChange([
               ...evidence,
