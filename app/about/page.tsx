@@ -1,10 +1,10 @@
 import SiteFooter from "@/app/ui/site-footer";
 import Link from "@/app/ui/plain-link";
 import { brandName, brandTagline, siteUrl } from "@/lib/brand";
-import { author, authorLine } from "@/lib/author";
+import { authors, authorNames, nameLine } from "@/lib/author";
 export const metadata = {
   title: `About · ${brandName}`,
-  description: `${brandName} is written and medically reviewed by ${authorLine}, ${author.role}.`,
+  description: `${brandName} is written and medically reviewed by ${authorNames()}.`,
   alternates: { canonical: "/about" },
 };
 
@@ -14,12 +14,12 @@ export default function About() {
     "@type": "AboutPage",
     name: `About ${brandName}`,
     url: siteUrl + "/about",
-    mainEntity: {
+    mainEntity: authors.map((person) => ({
       "@type": "Person",
-      name: author.name,
-      honorificSuffix: author.credentials,
-      jobTitle: author.role,
-    },
+      name: person.name,
+      ...(person.credentials ? { honorificSuffix: person.credentials } : {}),
+      ...(person.role ? { jobTitle: person.role } : {}),
+    })),
   };
   return (
     <main className="signin-page">
@@ -34,8 +34,15 @@ export default function About() {
         <p className="muted">{brandTagline}</p>
         <h2>Who writes the notes</h2>
         <p>
-          {brandName} is written and medically reviewed by <strong>{authorLine}</strong>,{" "}
-          {author.role}. Every published chapter is checked by a doctor before it goes live.
+          {brandName} is written and medically reviewed by{" "}
+          {authors.map((person, index) => (
+            <span key={person.name}>
+              {index > 0 && (index === authors.length - 1 ? " and " : ", ")}
+              <strong>{nameLine(person)}</strong>
+              {person.role ? `, ${person.role}` : ""}
+            </span>
+          ))}
+          . Every published chapter is checked by a doctor before it goes live.
         </p>
         <h2>Why it exists</h2>
         <p>
