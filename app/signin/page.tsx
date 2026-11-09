@@ -88,8 +88,8 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<S
           </a>
         </div>
         <p className="muted signin-fineprint">
-          We store only your name, email and study progress.{" "}
-          <Link href="/">Back to the library</Link> ·{" "}
+          We store only your name, email and study progress (<Link href="/privacy">privacy</Link> ·{" "}
+          <Link href="/terms">terms</Link>). <Link href="/">Back to the library</Link> ·{" "}
           <a href={"/editor?return_to=" + encodeURIComponent("/?view=admin")}>Editor sign-in</a>
         </p>
       </section>
