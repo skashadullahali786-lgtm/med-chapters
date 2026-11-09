@@ -3,7 +3,7 @@
 import { brandName } from "@/lib/brand";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/app/ui/plain-link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Bookmark, ChevronDown, Moon, Search, Sun, X } from "lucide-react";
 import { seed, subjects } from "@/lib/content";

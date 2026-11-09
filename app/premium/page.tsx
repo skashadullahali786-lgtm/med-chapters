@@ -1,5 +1,5 @@
 import SiteFooter from "@/app/ui/site-footer";
-import Link from "next/link";
+import Link from "@/app/ui/plain-link";
 import { Check, Crown } from "lucide-react";
 import { brandName } from "@/lib/brand";
 import { premiumFeatures, premiumPlans } from "@/lib/plans";

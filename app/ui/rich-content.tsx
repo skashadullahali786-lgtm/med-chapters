@@ -8,7 +8,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import Link from "next/link";
+import Link from "@/app/ui/plain-link";
 import { ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import {
   parseBlocks,

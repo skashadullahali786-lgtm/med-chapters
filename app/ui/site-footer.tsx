@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/ui/plain-link";
 import { brandName } from "@/lib/brand";
 import { contactEmail } from "@/lib/legal";
 

@@ -1,5 +1,5 @@
 import SiteFooter from "@/app/ui/site-footer";
-import Link from "next/link";
+import Link from "@/app/ui/plain-link";
 import { brandName } from "@/lib/brand";
 import { contactEmail, legalUpdated } from "@/lib/legal";
 export const metadata = { title: `Privacy policy · ${brandName}` };

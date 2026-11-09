@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
-import Link from "next/link";
+import Link from "@/app/ui/plain-link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,

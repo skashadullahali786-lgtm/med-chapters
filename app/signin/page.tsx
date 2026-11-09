@@ -1,5 +1,5 @@
 import SiteFooter from "@/app/ui/site-footer";
-import Link from "next/link";
+import Link from "@/app/ui/plain-link";
 import { env } from "cloudflare:workers";
 import { redirect } from "next/navigation";
 import { brandName } from "@/lib/brand";
