@@ -7,13 +7,19 @@ import { articleQualityIssues, clinicalEvidenceIssues } from "@/lib/article-impo
 import { articleEvidenceSchema, sourceRetrievalSchema } from "@/lib/article-evidence";
 import { publishedLibrary } from "@/lib/server-article";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
+import { getViewer } from "@/app/viewer";
+import { gateArticle } from "@/lib/gating";
 export async function GET(req: Request) {
+  if (new URL(req.url).searchParams.get("view") === "published") {
+    // Approved chapters are public; each is trimmed on the server to what this reader may see.
+    const viewer = await getViewer();
+    return Response.json(
+      (await publishedLibrary()).map((article) => gateArticle(article, viewer.tier)),
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
   if (!(await getChatGPTUser()))
     return Response.json({ error: "Sign in required" }, { status: 401 });
-  if (new URL(req.url).searchParams.get("view") === "published")
-    return Response.json(await publishedLibrary(), {
-      headers: { "Cache-Control": "private, no-store" },
-    });
   const rows = await getDb().select().from(articles);
   return Response.json(
     rows.map((r) => ({

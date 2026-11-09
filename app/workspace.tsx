@@ -6,7 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Bookmark, ChevronDown, Moon, Search, Sun, X } from "lucide-react";
-import { seed, subjects, type Article } from "@/lib/content";
+import { seed, subjects } from "@/lib/content";
+import type { GatedArticle as Article } from "@/lib/gating";
 import {
   message,
   post,
@@ -22,6 +23,8 @@ import EarDiagram from "./ui/ear-diagram";
 import RevisionWorkspace from "./ui/revision";
 import { useReadingPosition } from "@/lib/reading-position";
 import { useStoredValue, writeStoredValue } from "@/lib/client-state";
+import type { ViewerSummary } from "./viewer";
+import AccountMenu from "./ui/account-menu";
 import { searchScore, relatedTopics } from "@/lib/search";
 
 type View = "library" | "saved" | "revision" | "admin";
@@ -39,19 +42,22 @@ function isView(value: string | undefined): value is View {
 }
 
 export default function Workspace({
-  user,
+  viewer,
   initialArticle,
   initialView,
   initialSubject,
   initialSystem,
 }: {
-  user: string | null;
+  viewer: ViewerSummary;
   initialArticle?: Article;
   /** Search parameters read on the server, so the first render already matches the URL. */
   initialView?: string;
   initialSubject?: string;
   initialSystem?: string;
 }) {
+  // `user` is the editor's name (editing tools); `signedIn` covers editors and readers.
+  const user = viewer.kind === "editor" ? viewer.name : null;
+  const signedIn = viewer.kind !== "visitor";
   const startSubject =
     initialSubject && subjects.includes(initialSubject) ? initialSubject : undefined;
   const router = useRouter();
@@ -85,8 +91,8 @@ export default function Workspace({
     () =>
       Promise.all([
         user ? request<Article[]>("/api/library") : Promise.resolve([]),
-        user ? request<StudyProgress[]>("/api/progress") : Promise.resolve([]),
-        user ? request<Article[]>("/api/library?view=published") : Promise.resolve([]),
+        signedIn ? request<StudyProgress[]>("/api/progress") : Promise.resolve([]),
+        request<Article[]>("/api/library?view=published"),
       ])
         .then(
           ([articles, savedProgress, reviewed]) => {
@@ -97,7 +103,7 @@ export default function Workspace({
           (failure) => setError(message(failure)),
         )
         .finally(() => setLoading(false)),
-    [user],
+    [user, signedIn],
   );
 
   const load = useCallback(async () => {
@@ -161,8 +167,8 @@ export default function Workspace({
 
   async function updateProgress(slug: string, change: StudyUpdate) {
     if (savingProgress) return;
-    if (!user) {
-      notify("Sign in to save progress.");
+    if (!signedIn) {
+      notify("Sign in free to save progress.");
       return;
     }
     setSavingProgress(true);
@@ -177,7 +183,7 @@ export default function Workspace({
   }
 
   async function recordAttempt(answers: Record<number, number>, attempted: number[]) {
-    if (!initialArticle || !user || savingProgress) return;
+    if (!initialArticle || !signedIn || savingProgress) return;
     setSavingProgress(true);
     try {
       const slug = initialArticle.slug;
@@ -268,16 +274,18 @@ export default function Workspace({
           {brandName}
         </Link>
         <nav aria-label="Main navigation">
-          {navigation.map((item) => (
-            <button
-              key={item.id}
-              className={item.id === "admin" ? "manage-link" : ""}
-              aria-current={!initialArticle && view === item.id ? "page" : undefined}
-              onClick={() => navigate(item.id)}
-            >
-              {item.title}
-            </button>
-          ))}
+          {navigation
+            .filter((item) => item.id !== "admin" || user)
+            .map((item) => (
+              <button
+                key={item.id}
+                className={item.id === "admin" ? "manage-link" : ""}
+                aria-current={!initialArticle && view === item.id ? "page" : undefined}
+                onClick={() => navigate(item.id)}
+              >
+                {item.title}
+              </button>
+            ))}
         </nav>
         <div className="header-actions">
           <button
@@ -287,11 +295,7 @@ export default function Workspace({
           >
             {dark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
-          {!user && (
-            <a className="secondary" href="/signin-with-chatgpt?return_to=/" target="_top">
-              Sign in
-            </a>
-          )}
+          <AccountMenu viewer={viewer} />
         </div>
       </header>
       <main className={"content" + (initialArticle ? " reader-content" : "")} id="main">
@@ -313,7 +317,8 @@ export default function Workspace({
             onProgress={(change) => updateProgress(initialArticle.slug, change)}
             onAttempt={recordAttempt}
             notify={notify}
-            signedIn={!!user}
+            signedIn={signedIn}
+            tier={viewer.tier}
           />
         ) : (
           <>
@@ -535,7 +540,8 @@ export default function Workspace({
                               className="text-button topic-practice"
                               href={"/topic/" + article.slug + "#practice"}
                             >
-                              {article.mcqs.length} questions
+                              {article.mcqs.length + ((article as Article).lock?.mcqs ?? 0)}{" "}
+                              questions
                             </a>
                           </div>
                           {article.slug === seed.slug && (
@@ -565,7 +571,7 @@ export default function Workspace({
             )}
             {view === "revision" && (
               <RevisionWorkspace
-                user={user}
+                user={signedIn ? viewer.name : null}
                 library={library}
                 progress={progress}
                 onRate={updateProgress}

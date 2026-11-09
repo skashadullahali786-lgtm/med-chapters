@@ -1,4 +1,4 @@
-import { getChatGPTUser } from "@/app/chatgpt-auth";
+import { getViewer } from "@/app/viewer";
 import { getDb } from "@/db";
 import { progress } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -12,8 +12,9 @@ const patch = z.object({
   rating: z.enum(["again", "hard", "good", "easy"]).optional(),
 });
 export async function GET() {
-  const user = await getChatGPTUser();
-  if (!user) return Response.json([]);
+  const viewer = await getViewer();
+  if (!viewer.id) return Response.json([]);
+  const user = { userId: viewer.id };
   return Response.json(
     (await getDb().select().from(progress).where(eq(progress.owner, user.userId))).map((row) => ({
       slug: row.slug,
@@ -23,8 +24,9 @@ export async function GET() {
   );
 }
 export async function POST(req: Request) {
-  const user = await getChatGPTUser();
-  if (!user) return new Response("Sign in required", { status: 401 });
+  const viewer = await getViewer();
+  if (!viewer.id) return new Response("Sign in required", { status: 401 });
+  const user = { userId: viewer.id };
   if (req.headers.get("origin") !== new URL(req.url).origin)
     return new Response("Forbidden", { status: 403 });
   try {

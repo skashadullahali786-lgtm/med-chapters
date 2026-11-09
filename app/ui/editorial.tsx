@@ -661,7 +661,7 @@ export default function Editorial({ user, articles, reload, notify }: Props) {
     <section className="editorial">
       <h1>Manage</h1>
       {!user && (
-        <a className="secondary" href="/signin-with-chatgpt?return_to=/?view=admin" target="_top">
+        <a className="secondary" href="/editor?return_to=/?view=admin" target="_top">
           Sign in
         </a>
       )}

@@ -10,9 +10,20 @@ import {
   type ImageType,
 } from "@/lib/server-media";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
+import { getViewer } from "@/app/viewer";
+import { gateArticle, mediaIds } from "@/lib/gating";
+import { publishedLibrary } from "@/lib/server-article";
 export async function GET(req: Request) {
-  if (!(await getChatGPTUser())) return new Response("Unauthorized", { status: 401 });
   const id = new URL(req.url).searchParams.get("id") || "";
+  const editor = await getChatGPTUser();
+  // Readers may load an image only when an approved chapter shows it to their plan.
+  if (!editor) {
+    const viewer = await getViewer();
+    const visible = (await publishedLibrary()).some((article) =>
+      mediaIds(gateArticle(article, viewer.tier).body).includes(id),
+    );
+    if (!visible) return new Response("Not found", { status: 404 });
+  }
   const row = (await getDb().select().from(media).where(eq(media.id, id)))[0];
   if (!row) return new Response("Not found", { status: 404 });
   const file = await env.BUCKET!.get("media/" + id);

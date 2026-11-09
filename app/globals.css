@@ -3285,3 +3285,211 @@ details[open] > summary .clinical-case-reveal {
   gap: 3px;
   color: var(--green);
 }
+
+/* Reader accounts, locks and Premium */
+.account-signin {
+  min-height: 36px;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+.account-menu {
+  position: relative;
+}
+.account-menu > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--ink);
+}
+.account-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.account-name {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+.premium-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--warning-bg);
+  color: var(--warning);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.account-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 20;
+  display: grid;
+  gap: 10px;
+  width: min(260px, calc(100vw - 32px));
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 12%);
+}
+.account-panel p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.account-panel .primary,
+.account-panel .secondary {
+  justify-content: center;
+  width: 100%;
+  gap: 6px;
+}
+.muted {
+  color: var(--muted);
+}
+.lock-notice {
+  display: flex;
+  gap: 14px;
+  margin: 28px 0;
+  padding: 18px 20px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--green);
+  border-radius: 10px;
+}
+.lock-notice.premium {
+  background: var(--warning-bg);
+  border-left-color: var(--warning);
+}
+.lock-notice > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--green);
+}
+.lock-notice.premium > svg {
+  color: var(--warning);
+}
+.lock-notice p {
+  margin: 4px 0 12px;
+  color: var(--muted);
+}
+.signin-page {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  min-height: 100vh;
+  padding: 40px 16px;
+  background: var(--background);
+}
+.signin-card {
+  display: grid;
+  gap: 14px;
+  width: min(460px, 100%);
+  padding: 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.signin-card h1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.6rem;
+}
+.signin-card h2 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+.signin-card p {
+  margin: 0;
+}
+.signin-google {
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+}
+.signin-dev {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+.signin-premium ul,
+.premium-features {
+  margin: 0;
+  padding-left: 18px;
+}
+.premium-features {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+.premium-features li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.premium-features svg {
+  color: var(--green);
+}
+.signin-fineprint {
+  font-size: 0.85rem;
+}
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.plan {
+  position: relative;
+  padding: 16px 10px 12px;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.plan.best {
+  border: 2px solid var(--green);
+}
+.plan h2 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+.plan-price {
+  margin: 4px 0 0 !important;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.plan .muted {
+  font-size: 0.78rem;
+}
+.plan-tag {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--green);
+  color: var(--surface);
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .plan-grid {
+    grid-template-columns: 1fr;
+  }
+  .account-name {
+    display: none;
+  }
+}

@@ -111,3 +111,14 @@ export const media = sqliteTable("media", {
   size: integer("size").notNull(),
   createdAt: text("created_at").notNull(),
 });
+/** Public reader accounts (separate from editors, who sign in through Cloudflare Access). */
+export const readers = sqliteTable("readers", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  name: text("name").notNull().default(""),
+  provider: text("provider").notNull(),
+  plan: text("plan").notNull().default("free"),
+  premiumUntil: text("premium_until"),
+  createdAt: text("created_at").notNull(),
+  lastSeenAt: text("last_seen_at").notNull(),
+});

@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Bookmark,
@@ -16,7 +17,9 @@ import {
   ScrollText,
 } from "lucide-react";
 import { revisionSheetMarkdown } from "@/lib/revision-sheet";
-import type { Article } from "@/lib/content";
+import type { GatedArticle as Article } from "@/lib/gating";
+import { hasPremium, type Tier } from "@/lib/plans";
+import LockNotice from "./lock-notice";
 import { message, post, statusLabel, type StudyProgress, type StudyUpdate } from "@/lib/client";
 import DiagramViewer from "./diagram-viewer";
 import TopicNavigation, { libraryPath } from "./topic-navigation";
@@ -41,6 +44,8 @@ type Props = {
   onAttempt?: (answers: Record<number, number>, attempted: number[]) => Promise<void>;
   notify?: (text: string) => void;
   signedIn?: boolean;
+  /** Reader plan; previews in the editor omit it and get every tool. */
+  tier?: Tier;
 };
 
 const noteViewKey = "med-chapters:note-view";
@@ -73,7 +78,9 @@ export default function ArticleReader({
   onAttempt,
   notify,
   signedIn,
+  tier = "editor",
 }: Props) {
+  const router = useRouter();
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
   const [retry, setRetry] = useState<number[] | null>(null);
@@ -376,6 +383,10 @@ export default function ArticleReader({
                 aria-label="Quick revision sheet"
                 aria-pressed={sheet}
                 onClick={() => {
+                  if (!hasPremium(tier)) {
+                    router.push("/premium");
+                    return;
+                  }
                   setMode("notes");
                   setSheet(!sheet);
                   window.scrollTo({ top: 0 });
@@ -385,10 +396,13 @@ export default function ArticleReader({
               </button>
               <button
                 className="icon-button"
-                title="Download notes"
-                aria-label="Download notes"
+                title={hasPremium(tier) ? "Download notes" : "Download notes (Premium)"}
+                aria-label={hasPremium(tier) ? "Download notes" : "Download notes (Premium)"}
                 disabled={downloadBusy}
-                onClick={() => void download()}
+                onClick={() => {
+                  if (hasPremium(tier)) void download();
+                  else router.push("/premium");
+                }}
               >
                 <Download size={18} aria-hidden="true" />
               </button>
@@ -405,7 +419,7 @@ export default function ArticleReader({
                   <Maximize2 size={18} aria-hidden="true" />
                 )}
               </button>
-              {signedIn && (
+              {signedIn && tier === "editor" && (
                 <button
                   className="icon-button"
                   title="Report correction"
@@ -603,6 +617,7 @@ export default function ArticleReader({
               )}
             />
             {recallAfter < 0 && recall}
+            <LockNotice lock={article.lock} part="notes" slug={article.slug} />
             {!article.pearls.length && addFlashcards}
             <section
               className="practice"
@@ -612,7 +627,7 @@ export default function ArticleReader({
             >
               <h2>Practice this topic</h2>
               <p className="question-provenance">Original practice questions</p>
-              {article.mcqs.length === 0 && <p>No questions yet.</p>}
+              {article.mcqs.length === 0 && !article.lock?.mcqs && <p>No questions yet.</p>}
               {currentQuestions.length > 0 && (
                 <div className="practice-tile">
                   <p className="practice-position" aria-live="polite">
@@ -763,6 +778,7 @@ export default function ArticleReader({
                   </div>
                 </div>
               )}
+              <LockNotice lock={article.lock} part="practice" slug={article.slug} />
               {submitted && (
                 <div className="score" role="status">
                   <strong>
@@ -812,7 +828,7 @@ export default function ArticleReader({
                 </ol>
               </section>
             )}
-            {!preview && signedIn && (
+            {!preview && signedIn && tier === "editor" && (
               <details className="report-correction" ref={correctionRef}>
                 <summary>Report correction</summary>
                 <form

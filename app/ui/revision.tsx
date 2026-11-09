@@ -297,12 +297,8 @@ export default function Revision({
         ))}
       </nav>
       {!user ? (
-        <a
-          className="secondary"
-          href="/signin-with-chatgpt?return_to=/?view=revision"
-          target="_top"
-        >
-          Sign in
+        <a className="secondary" href="/signin?return_to=/?view=revision" target="_top">
+          Sign in free to revise
         </a>
       ) : (
         <>

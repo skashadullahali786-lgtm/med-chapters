@@ -12,7 +12,12 @@ export async function authenticateAccess(request: Request, settings: AccessSetti
   const issuer = settings.MED_ACCESS_ISSUER?.trim();
   const audience = settings.MED_ACCESS_AUDIENCE?.trim();
   const editors = settings.MED_EDITOR_EMAILS?.split(",").map((email) => email.trim().toLowerCase());
-  const assertion = request.headers.get("Cf-Access-Jwt-Assertion");
+  // Access adds the header on protected paths; on public paths the editor's Access session
+  // arrives as the CF_Authorization cookie (scoped to the hostname). Both are verified the same way.
+  const assertion =
+    request.headers.get("Cf-Access-Jwt-Assertion") ||
+    /(?:^|;\s*)CF_Authorization=([^;]+)/.exec(request.headers.get("Cookie") ?? "")?.[1] ||
+    null;
 
   if (
     !issuer ||

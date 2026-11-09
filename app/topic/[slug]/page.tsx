@@ -1,7 +1,8 @@
 import { brandName } from "@/lib/brand";
 import { notFound } from "next/navigation";
 import { publishedArticle as getArticle } from "@/lib/server-article";
-import { getChatGPTUser } from "@/app/chatgpt-auth";
+import { gateArticle } from "@/lib/gating";
+import { getViewer, summarize } from "@/app/viewer";
 import Workspace from "@/app/workspace";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
@@ -11,6 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function Topic({ params }: { params: Promise<{ slug: string }> }) {
   const a = await getArticle((await params).slug);
   if (!a) notFound();
-  const user = await getChatGPTUser();
-  return <Workspace initialArticle={a} user={user?.displayName || null} />;
+  const viewer = await getViewer();
+  // Trimmed on the server: hidden sections and questions never reach the browser.
+  return <Workspace initialArticle={gateArticle(a, viewer.tier)} viewer={summarize(viewer)} />;
 }

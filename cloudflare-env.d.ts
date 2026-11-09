@@ -6,6 +6,10 @@ declare namespace Cloudflare {
     MED_ACCESS_ISSUER?: string;
     MED_ACCESS_AUDIENCE?: string;
     MED_EDITOR_EMAILS?: string;
+    /** Secret (32+ random characters) that signs reader session cookies. */
+    MED_SESSION_SECRET?: string;
+    GOOGLE_CLIENT_ID?: string;
+    GOOGLE_CLIENT_SECRET?: string;
     DB?: D1Database;
     BUCKET?: R2Bucket;
   }

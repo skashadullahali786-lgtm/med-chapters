@@ -2,7 +2,8 @@ import { and, eq, desc } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { attempts, mistakes, cards, progress } from "@/db/schema";
-import { getChatGPTUser } from "@/app/chatgpt-auth";
+import { getViewer } from "@/app/viewer";
+import { gateArticle } from "@/lib/gating";
 import { publishedArticle } from "@/lib/server-article";
 import { schedule } from "@/lib/learning";
 import type { Article } from "@/lib/content";
@@ -46,8 +47,9 @@ async function hash(value: string) {
     .join("");
 }
 export async function GET() {
-  const user = await getChatGPTUser();
-  if (!user) return Response.json({ error: "Sign in required" }, { status: 401 });
+  const viewer = await getViewer();
+  if (!viewer.id) return Response.json({ error: "Sign in required" }, { status: 401 });
+  const user = { userId: viewer.id };
   const db = getDb();
   const [wrong, deck, history] = await Promise.all([
     db.select().from(mistakes).where(eq(mistakes.owner, user.userId)),
@@ -72,8 +74,9 @@ export async function GET() {
   );
 }
 export async function POST(req: Request) {
-  const user = await getChatGPTUser();
-  if (!user) return Response.json({ error: "Sign in required" }, { status: 401 });
+  const viewer = await getViewer();
+  if (!viewer.id) return Response.json({ error: "Sign in required" }, { status: 401 });
+  const user = { userId: viewer.id };
   if (req.headers.get("origin") !== new URL(req.url).origin)
     return new Response("Forbidden", { status: 403 });
   try {
@@ -117,8 +120,10 @@ export async function POST(req: Request) {
       return correct;
     }
     if (input.action === "attempt") {
-      const article = await publishedArticle(input.slug);
-      if (!article) throw Error("Published topic not found");
+      const published = await publishedArticle(input.slug);
+      if (!published) throw Error("Published topic not found");
+      // Only the questions this reader's plan shows can be answered.
+      const article = gateArticle(published, viewer.tier);
       if (new Set(input.answers.map((a) => a.index)).size !== input.answers.length)
         throw Error("Duplicate answers");
       if (input.answers.some((answer) => !article.mcqs[answer.index]))

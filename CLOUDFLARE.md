@@ -24,3 +24,25 @@ This is a private first release. Cloudflare Access authenticates each request an
 New D1 and R2 resources begin empty. The build includes the sample article. Import existing articles and source files separately if needed. Existing progress uses Sites identity IDs. Cloudflare Access uses a different verified identity, so historical per-user progress requires an explicit identity mapping before import.
 
 [Cloudflare Access for Workers](https://developers.cloudflare.com/workers/configuration/cloudflare-access/)
+
+## Public reading and reader accounts (not live until the steps below are done)
+
+The Worker now serves approved chapters to everyone, trimmed on the server by plan
+(`lib/gating.ts`): visitors see the introduction and first two sections; free accounts see the
+full notes, two questions and one case; Premium sees everything. Editors are identified only by a
+verified Cloudflare Access token (header or `CF_Authorization` cookie) and every editorial API
+still answers 401 without it. Identity headers sent by browsers are stripped.
+
+Go-live order (each step needs the owner's approval):
+
+1. Back up (`npm run backup`), then apply migration `0003_reader_accounts.sql` to production:
+   `npx wrangler d1 migrations apply med-chapters --remote` (adds the `readers` table only).
+2. Set secrets: `npx wrangler secret put MED_SESSION_SECRET` (40+ random characters),
+   `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (Google Cloud OAuth client, redirect URIs
+   `https://medchapters.in/auth/google/callback` and the workers.dev equivalent).
+3. Deploy (`npm run deploy:production`). Access still protects the whole site, so nothing is
+   public yet; check that editing still works.
+4. In Zero Trust → Access → Applications → Med Chapters, change the application path to
+   `/editor` only (keep "Cookie path attribute" OFF so the editor cookie works site-wide).
+   The site becomes public; editors start at `/editor`.
+5. When ready for search engines, remove `robots: noindex` in `app/layout.tsx`.

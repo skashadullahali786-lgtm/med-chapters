@@ -20,27 +20,24 @@ const worker = {
     ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>,
   ) {
     if (__MED_CHAPTERS_DIRECT__) {
-      const identity = await authenticateAccess(request, env);
-      if (!identity) {
-        return new Response("Med Chapters requires Cloudflare Access sign-in.", {
-          status: 403,
-          headers: { "Cache-Control": "private, no-store" },
-        });
-      }
-
+      // Identity headers are only ever set here, from a verified Cloudflare Access token.
       const headers = new Headers(request.headers);
-      headers.set("oai-authenticated-user-id", identity.userId);
-      headers.set("oai-authenticated-user-email", identity.email);
-      headers.delete("oai-authenticated-user-full-name");
-      headers.delete("oai-authenticated-user-full-name-encoding");
+      for (const name of [...headers.keys()])
+        if (name.toLowerCase().startsWith("oai-authenticated-user-")) headers.delete(name);
+      const identity = await authenticateAccess(request, env);
       headers.delete("Cf-Access-Jwt-Assertion");
-
-      const authenticatedRequest = new Request(request, { headers });
+      if (identity) {
+        headers.set("oai-authenticated-user-id", identity.userId);
+        headers.set("oai-authenticated-user-email", identity.email);
+      }
+      // Visitors and readers continue without editor identity: pages show only approved notes
+      // (gated by tier on the server) and every editorial API answers 401 without it.
+      const forwarded = new Request(request, { headers });
       if (env.ASSETS && (request.method === "GET" || request.method === "HEAD")) {
-        const asset = await env.ASSETS.fetch(authenticatedRequest);
+        const asset = await env.ASSETS.fetch(forwarded);
         if (asset.status !== 404) return privateResponse(asset);
       }
-      return privateResponse(await handler.fetch(authenticatedRequest, env, ctx));
+      return privateResponse(await handler.fetch(forwarded, env, ctx));
     }
 
     let binding = ctx.props?.CONNECTORS;
