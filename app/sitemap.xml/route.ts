@@ -10,6 +10,7 @@ export async function GET() {
       path: "/topic/" + article.slug,
       lastmod: article.reviewedAt ?? article.updatedAt,
     })),
+    { path: "/about", lastmod: undefined },
     { path: "/premium", lastmod: undefined },
     { path: "/contact", lastmod: undefined },
     { path: "/privacy", lastmod: undefined },

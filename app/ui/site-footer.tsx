@@ -5,6 +5,7 @@ export default function SiteFooter() {
   return (
     <footer className="site-footer">
       <nav aria-label="Site">
+        <Link href="/about">About</Link>
         <Link href="/contact">Contact</Link>
         <Link href="/premium">Premium</Link>
         <Link href="/privacy">Privacy</Link>

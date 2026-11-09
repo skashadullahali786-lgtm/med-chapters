@@ -1,4 +1,5 @@
-import { brandName } from "@/lib/brand";
+import { brandName, siteUrl } from "@/lib/brand";
+import { author } from "@/lib/author";
 import { notFound } from "next/navigation";
 import { publishedArticle as getArticle } from "@/lib/server-article";
 import { gateArticle } from "@/lib/gating";
@@ -20,5 +21,32 @@ export default async function Topic({ params }: { params: Promise<{ slug: string
   if (!a) notFound();
   const viewer = await getViewer();
   // Trimmed on the server: hidden sections and questions never reach the browser.
-  return <Workspace initialArticle={gateArticle(a, viewer.tier)} viewer={summarize(viewer)} />;
+  // Who wrote and reviewed the chapter, and when, for search engines (medical content signal).
+  const structured = {
+    "@context": "https://schema.org",
+    "@type": "MedicalWebPage",
+    headline: a.title,
+    description: a.summary,
+    url: `${siteUrl}/topic/${a.slug}`,
+    inLanguage: "en",
+    audience: { "@type": "MedicalAudience", audienceType: "Medical students and doctors" },
+    about: { "@type": "MedicalEntity", name: a.topic },
+    ...(a.reviewedAt
+      ? {
+          lastReviewed: a.reviewedAt.slice(0, 10),
+          author: { "@type": "Person", name: author.name, honorificSuffix: author.credentials },
+          reviewedBy: { "@type": "Person", name: author.name, jobTitle: author.role },
+        }
+      : {}),
+    publisher: { "@type": "Organization", name: brandName, url: siteUrl },
+  };
+  return (
+    <>
+      <Workspace initialArticle={gateArticle(a, viewer.tier)} viewer={summarize(viewer)} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structured).replace(/</g, "\\u003c") }}
+      />
+    </>
+  );
 }
