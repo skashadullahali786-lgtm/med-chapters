@@ -94,6 +94,10 @@ export default function ContentEnhancement({
           Check labels, placement and reuse rights.
         </li>
       </ul>
+      <p className="muted evidence-help">
+        Review tips. Only the &quot;Before publishing&quot; list under the publish button blocks
+        publishing.
+      </p>
       <ul className="note-review-findings">
         {[
           ...articleReviewFindings(article).map((item) => `${item.category} · ${item.message}`),

@@ -385,7 +385,12 @@ export function articleReviewFindings(article: Article): NoteFinding[] {
       "References",
       `${uncited.length} educational blocks have no numbered citations. Check their source support, including any claims relying on an adjacent citation.`,
     );
-  for (const claim of priorityClinicalClaims(article)) add("Medical review", claim.trim());
+  const clinicalLines = priorityClinicalClaims(article).length;
+  if (clinicalLines)
+    add(
+      "Medical review",
+      `${clinicalLines} dose, threshold or management line${clinicalLines === 1 ? "" : "s"} to check against sources. They are grouped by section under Claim evidence; verify each section there.`,
+    );
   add(
     "Medical review",
     "Human review must resolve accuracy, contradictions, outdated guidance and ambiguous answers. No automated medical approval.",
