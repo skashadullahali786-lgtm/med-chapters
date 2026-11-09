@@ -1,6 +1,6 @@
-import { and, eq, lte } from "drizzle-orm";
+import { and, count, eq, gte, lte } from "drizzle-orm";
 import { getDb } from "@/db";
-import { cards, mistakes, progress } from "@/db/schema";
+import { attempts, cards, mistakes, progress } from "@/db/schema";
 import { istDay, streak, type DailyRecord } from "./daily";
 import type { HomeData } from "./home";
 import { readRecord } from "./reader-records";
@@ -36,4 +36,14 @@ export async function readerHome(
     answeredToday: daily && record?.days[today] ? record.answers?.[today] : undefined,
     due: { cards: dueCards.length, missed: missed.length, topics: dueTopics.length },
   };
+}
+
+/** Answers given by all readers in the last 7 days, for the home page's trust strip. */
+export async function weeklyAnswers() {
+  const since = new Date(Date.now() - 7 * 86400000).toISOString();
+  const [row] = await getDb()
+    .select({ total: count() })
+    .from(attempts)
+    .where(gte(attempts.createdAt, since));
+  return row?.total ?? 0;
 }

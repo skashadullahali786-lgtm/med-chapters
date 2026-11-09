@@ -11,6 +11,7 @@ import {
   Download,
   Maximize2,
   MessageSquare,
+  MoreHorizontal,
   Minimize2,
   Play,
   Printer,
@@ -105,6 +106,8 @@ export default function ArticleReader({
   const hasDiagram = article.slug === "external-ear";
   const [focus, setFocus] = useState(false);
   const [sheet, setSheet] = useState(false);
+  /** Phones show the main chapter tools; the rest sit behind "More tools". */
+  const [moreTools, setMoreTools] = useState(false);
   const [downloadBusy, setDownloadBusy] = useState(false);
   const [report, setReport] = useState("");
   const [reportBusy, setReportBusy] = useState(false);
@@ -378,7 +381,11 @@ export default function ArticleReader({
             <Link href={libraryPath(article.subject, article.system)}>{article.system}</Link>
           </nav>
           {!preview && (
-            <div className="chapter-tools" role="group" aria-label="Chapter tools">
+            <div
+              className={"chapter-tools" + (moreTools ? " show-more" : "")}
+              role="group"
+              aria-label="Chapter tools"
+            >
               {article.mcqs.length > 0 && (
                 <a
                   className="icon-button"
@@ -414,16 +421,18 @@ export default function ArticleReader({
               >
                 <Check size={18} aria-hidden="true" />
               </button>
-              <ReadingControls
-                articleRef={articleRef}
-                storageKey={
-                  "med-chapters:highlights:" + article.slug + ":" + (article.version ?? 0)
-                }
-                notesVisible={mode === "notes"}
-                notify={notify}
-              />
+              <span className="tool-extra">
+                <ReadingControls
+                  articleRef={articleRef}
+                  storageKey={
+                    "med-chapters:highlights:" + article.slug + ":" + (article.version ?? 0)
+                  }
+                  notesVisible={mode === "notes"}
+                  notify={notify}
+                />
+              </span>
               <button
-                className="icon-button"
+                className="icon-button tool-extra"
                 title={sheet ? "Back to full notes" : "Quick revision sheet"}
                 aria-label="Quick revision sheet"
                 aria-pressed={sheet}
@@ -452,7 +461,7 @@ export default function ArticleReader({
                 <Download size={18} aria-hidden="true" />
               </button>
               <button
-                className="icon-button"
+                className="icon-button tool-extra"
                 title={focus ? "Exit focus" : "Focus mode"}
                 aria-label={focus ? "Exit focus" : "Focus mode"}
                 aria-pressed={focus}
@@ -466,7 +475,7 @@ export default function ArticleReader({
               </button>
               {signedIn && (
                 <button
-                  className="icon-button"
+                  className="icon-button tool-extra"
                   title="Report correction"
                   aria-label="Report correction"
                   onClick={() => {
@@ -482,6 +491,15 @@ export default function ArticleReader({
                   <MessageSquare size={18} aria-hidden="true" />
                 </button>
               )}
+              <button
+                className="icon-button tool-more"
+                title={moreTools ? "Fewer tools" : "More tools"}
+                aria-label={moreTools ? "Fewer tools" : "More tools"}
+                aria-expanded={moreTools}
+                onClick={() => setMoreTools(!moreTools)}
+              >
+                <MoreHorizontal size={18} aria-hidden="true" />
+              </button>
             </div>
           )}
         </div>

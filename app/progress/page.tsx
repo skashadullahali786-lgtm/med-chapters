@@ -24,7 +24,7 @@ export default async function ProgressPage() {
   if (!viewer.id)
     return (
       <div className="app">
-        <SiteHeader viewer={summary} />
+        <SiteHeader viewer={summary} current="progress" />
         <main className="content progress-page" id="main">
           <h1>Your progress</h1>
           <aside className="lock-notice">
@@ -87,7 +87,7 @@ export default async function ProgressPage() {
 
   return (
     <div className="app">
-      <SiteHeader viewer={summary} />
+      <SiteHeader viewer={summary} current="progress" />
       <main className="content progress-page" id="main">
         <h1>Your progress</h1>
         <div className="progress-stats">

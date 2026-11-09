@@ -114,7 +114,9 @@ export default function BuyPremium({
       <div className="plan-grid">
         {premiumPlans.map((plan) => (
           <div key={plan.id} className={"plan" + ("best" in plan && plan.best ? " best" : "")}>
-            {"best" in plan && plan.best && <span className="plan-tag">Best value</span>}
+            {"best" in plan && plan.best && (
+              <span className="plan-tag">Most popular · best value</span>
+            )}
             <h2>{plan.label}</h2>
             <p className="plan-price">₹{plan.price}</p>
             <p className="muted">

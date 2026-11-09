@@ -5,6 +5,7 @@ import { Check, Crown, UserRound, X } from "lucide-react";
 import type { TestMode, TestQuestion } from "@/lib/mock-test";
 import { post, message } from "@/lib/client";
 import ShareButtons from "./share-buttons";
+import Confetti from "./confetti";
 
 /** Citation marks like [2] point at the chapter's reference list, which a test does not show. */
 const clean = (text: string) => text.replace(/\s*\[\d+(?:\s*[,–-]\s*\d+)*\]/g, "");
@@ -182,6 +183,7 @@ export default function MockTest({
     const percent = Math.round((correct / questions.length) * 100);
     return (
       <div className="test-results" ref={top}>
+        {percent >= 80 && <Confetti />}
         <div className="test-card test-score" role="status">
           <strong>
             {correct} / {questions.length}

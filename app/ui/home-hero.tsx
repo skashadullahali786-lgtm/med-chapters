@@ -2,6 +2,25 @@
 
 import { useState } from "react";
 import {
+  Activity,
+  Baby,
+  Bone,
+  Brain,
+  Ear,
+  Eye,
+  FlaskConical,
+  Hand,
+  HeartPulse,
+  Microscope,
+  Pill,
+  Scale,
+  ScanLine,
+  Scissors,
+  Syringe,
+  Users,
+  ShieldCheck,
+  Library,
+  Zap,
   ArrowRight,
   BookOpen,
   CalendarCheck,
@@ -18,9 +37,11 @@ import { post, message } from "@/lib/client";
 import { withoutCitations as clean } from "@/lib/daily";
 import { subjectSlug } from "@/lib/subjects";
 import ShareButtons from "./share-buttons";
+import Confetti from "./confetti";
 import Link from "./plain-link";
 import type { HomeData } from "@/lib/home";
 import type { Tier } from "@/lib/plans";
+import type { ProgressMap } from "@/lib/client";
 import { premiumPlans } from "@/lib/plans";
 
 const plans = [
@@ -54,7 +75,41 @@ const plans = [
 ];
 
 /** Landing section above the library: what the site is, a sample question, what's new. */
-export default function HomeHero({ home, tier }: { home: HomeData; tier: Tier }) {
+/** A simple picture per subject, so the grid can be scanned at a glance. */
+const subjectIcons: Record<string, typeof BookOpen> = {
+  Paediatrics: Baby,
+  Pediatrics: Baby,
+  ENT: Ear,
+  Medicine: Stethoscope,
+  Surgery: Scissors,
+  "Obstetrics & Gynaecology": HeartPulse,
+  Ophthalmology: Eye,
+  Pharmacology: Pill,
+  Microbiology: Microscope,
+  Pathology: Microscope,
+  Anatomy: Bone,
+  Orthopaedics: Bone,
+  Physiology: Activity,
+  Biochemistry: FlaskConical,
+  Psychiatry: Brain,
+  "Community Medicine": Users,
+  "Forensic Medicine": Scale,
+  Dermatology: Hand,
+  Radiology: ScanLine,
+  Anaesthesia: Syringe,
+};
+
+const recent = (date?: string) => !!date && Date.now() - new Date(date).getTime() < 21 * 86400000;
+
+export default function HomeHero({
+  home,
+  tier,
+  progress = {},
+}: {
+  home: HomeData;
+  tier: Tier;
+  progress?: ProgressMap;
+}) {
   const reader = home.reader;
   const [chosen, setChosen] = useState<number | null>(reader?.answeredToday ?? null);
   const [streak, setStreak] = useState(reader?.streak ?? 0);
@@ -63,6 +118,7 @@ export default function HomeHero({ home, tier }: { home: HomeData; tier: Tier })
   const sample = home.daily;
   const due = reader ? reader.due.cards + reader.due.missed + reader.due.topics : 0;
 
+  const [celebrate, setCelebrate] = useState(false);
   async function answer(index: number) {
     setChosen(index);
     if (!reader) return;
@@ -73,6 +129,8 @@ export default function HomeHero({ home, tier }: { home: HomeData; tier: Tier })
       });
       setChosen(result.selected);
       setStreak(result.streak);
+      // Every 7th day in a row earns a little celebration.
+      if (result.streak > 0 && result.streak % 7 === 0) setCelebrate(true);
     } catch (failure) {
       setError(message(failure));
     } finally {
@@ -154,6 +212,21 @@ export default function HomeHero({ home, tier }: { home: HomeData; tier: Tier })
               <Check size={15} aria-hidden="true" /> Doctor-reviewed
             </li>
           </ul>
+          <ul className="trust-strip">
+            <li>
+              <ShieldCheck size={15} aria-hidden="true" /> Reviewed by doctors before publishing
+            </li>
+            <li>
+              <Library size={15} aria-hidden="true" /> Referenced to standard textbooks and
+              guidelines
+            </li>
+            {(home.weeklyAnswers ?? 0) >= 50 && (
+              <li>
+                <Zap size={15} aria-hidden="true" /> {home.weeklyAnswers!.toLocaleString("en-IN")}{" "}
+                answers this week
+              </li>
+            )}
+          </ul>
         </div>
 
         {sample && (
@@ -197,8 +270,10 @@ export default function HomeHero({ home, tier }: { home: HomeData; tier: Tier })
               })}
             </div>
             {error && <p className="error-text">{error}</p>}
+            {celebrate && <Confetti />}
             {chosen !== null && (
               <div className="home-sample-answer" role="status">
+                {celebrate && <strong className="streak-win">🔥 {streak}-day streak!</strong>}
                 <strong>{chosen === sample.answer ? "Correct." : "Not quite."}</strong>{" "}
                 {clean(sample.explanation)}
                 {reader ? (
@@ -232,7 +307,18 @@ export default function HomeHero({ home, tier }: { home: HomeData; tier: Tier })
           <div className="home-cards">
             {home.latest.map((chapter) => (
               <a className="home-card" key={chapter.slug} href={"/topic/" + chapter.slug}>
-                <span className="home-card-subject">{chapter.subject}</span>
+                <span className="home-card-subject">
+                  {chapter.subject}
+                  {progress[chapter.slug]?.completed ? (
+                    <span className="card-badge done">
+                      <Check size={12} aria-hidden="true" /> Done
+                    </span>
+                  ) : progress[chapter.slug]?.score != null ? (
+                    <span className="card-badge">Score {progress[chapter.slug]!.score}%</span>
+                  ) : recent(chapter.reviewedAt) ? (
+                    <span className="card-badge new">New</span>
+                  ) : null}
+                </span>
                 <strong>{chapter.title}</strong>
                 <span className="home-card-summary">{chapter.summary}</span>
                 <span className="home-card-meta">
@@ -248,19 +334,37 @@ export default function HomeHero({ home, tier }: { home: HomeData; tier: Tier })
         <section className="home-subjects" aria-labelledby="subjects-title">
           <h2 id="subjects-title">Browse by subject</h2>
           <div className="home-subject-links">
-            {home.subjects.map((subject) => (
-              <span key={subject.name} className="home-subject">
-                <a href={"/subject/" + subjectSlug(subject.name)}>
-                  <strong>{subject.name}</strong>
-                  <span className="muted">
-                    {subject.chapters} {subject.chapters === 1 ? "chapter" : "chapters"}
-                  </span>
-                </a>
-                <a className="home-subject-hy" href={"/high-yield/" + subjectSlug(subject.name)}>
-                  High-yield facts <ArrowRight size={13} aria-hidden="true" />
-                </a>
-              </span>
-            ))}
+            {home.subjects.map((subject) => {
+              const Icon = subjectIcons[subject.name] ?? BookOpen;
+              const done = subject.slugs.filter((slug) => progress[slug]?.completed).length;
+              return (
+                <span key={subject.name} className="home-subject">
+                  <a href={"/subject/" + subjectSlug(subject.name)}>
+                    <span className="subject-icon" aria-hidden="true">
+                      <Icon size={22} />
+                    </span>
+                    <span className="subject-text">
+                      <strong>{subject.name}</strong>
+                      <span className="muted">
+                        {subject.chapters} {subject.chapters === 1 ? "chapter" : "chapters"} ·{" "}
+                        {subject.questions} questions
+                      </span>
+                    </span>
+                  </a>
+                  {reader && (
+                    <span
+                      className="subject-progress"
+                      title={`${done} of ${subject.chapters} chapters done`}
+                    >
+                      <span style={{ width: (done / subject.chapters) * 100 + "%" }} />
+                    </span>
+                  )}
+                  <a className="home-subject-hy" href={"/high-yield/" + subjectSlug(subject.name)}>
+                    High-yield facts <ArrowRight size={13} aria-hidden="true" />
+                  </a>
+                </span>
+              );
+            })}
           </div>
         </section>
       )}

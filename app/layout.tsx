@@ -21,8 +21,15 @@ export const metadata: Metadata = {
 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
+        {/* Apply the saved light/dark choice before the page paints, on every page. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(localStorage.getItem('pg-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}",
+          }}
+        />
         {children}
         {/* Cloudflare Web Analytics: cookie-free, production only. */}
         {!import.meta.env.DEV && (

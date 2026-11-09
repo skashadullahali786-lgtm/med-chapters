@@ -1,11 +1,12 @@
 "use client";
 
 import { brandName } from "@/lib/brand";
+import Skeleton from "./ui/skeleton";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "@/app/ui/plain-link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Bookmark, ChevronDown, Moon, Search, Sun, X } from "lucide-react";
+import { ArrowRight, Bookmark, Check, ChevronDown, Moon, Search, Sun, X } from "lucide-react";
 import { seed, subjects } from "@/lib/content";
 import type { GatedArticle as Article } from "@/lib/gating";
 import {
@@ -28,6 +29,7 @@ import AccountMenu from "./ui/account-menu";
 import SiteFooter from "./ui/site-footer";
 import HomeHero from "./ui/home-hero";
 import PrintStamp from "./ui/print-stamp";
+import BottomNav from "./ui/bottom-nav";
 import type { HomeData } from "@/lib/home";
 import { searchScore, relatedTopics } from "@/lib/search";
 
@@ -313,6 +315,19 @@ export default function Workspace({
           </button>
           <AccountMenu viewer={viewer} />
         </div>
+        <BottomNav
+          current={
+            initialArticle
+              ? undefined
+              : view === "saved"
+                ? "saved"
+                : view === "revision"
+                  ? "revision"
+                  : view === "library"
+                    ? "home"
+                    : undefined
+          }
+        />
       </header>
       <main className={"content" + (initialArticle ? " reader-content" : "")} id="main">
         {error && (
@@ -339,7 +354,7 @@ export default function Workspace({
           />
         ) : (
           <>
-            {showHome && <HomeHero home={home!} tier={viewer.tier} />}
+            {showHome && <HomeHero home={home!} tier={viewer.tier} progress={progress} />}
             {(view === "library" || view === "saved") && (
               <section
                 className={view === "library" ? "library-index" : undefined}
@@ -518,6 +533,13 @@ export default function Workspace({
                                           {articles.map((article) => (
                                             <li key={article.slug}>
                                               <a href={"/topic/" + article.slug}>{article.title}</a>
+                                              {progress[article.slug]?.completed && (
+                                                <Check
+                                                  size={14}
+                                                  className="topic-done"
+                                                  aria-label="Done"
+                                                />
+                                              )}
                                               {article.status === "sample" && (
                                                 <span className="badge unreviewed">
                                                   {statusLabel(article)}
@@ -555,7 +577,7 @@ export default function Workspace({
                 ) : (
                   <div className="topic-list" aria-busy={loading}>
                     {loading ? (
-                      <p className="empty">Loading…</p>
+                      <Skeleton />
                     ) : (
                       filtered.map((article) => (
                         <article className="topic-row" key={article.slug}>

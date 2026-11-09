@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import Skeleton from "./skeleton";
 import { ArrowRight, ChevronRight, Plus } from "lucide-react";
 import type { Article } from "@/lib/content";
 import { message, post, request, type ProgressMap, type StudyUpdate } from "@/lib/client";
@@ -398,7 +399,7 @@ export default function Revision({
           )}
           {tab === "Missed" &&
             (loading ? (
-              <p className="empty">Loading…</p>
+              <Skeleton />
             ) : (
               <SubjectGroups
                 items={data.mistakes.filter(matchesSubject)}
@@ -515,7 +516,7 @@ export default function Revision({
                   onExit={() => setDeck(null)}
                 />
               ) : loading ? (
-                <p className="empty">Loading…</p>
+                <Skeleton />
               ) : (
                 <SubjectGroups
                   items={visibleCards.filter(matchesSubject)}

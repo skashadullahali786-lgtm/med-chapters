@@ -1,16 +1,12 @@
 import { brandName } from "@/lib/brand";
 import type { ViewerSummary } from "../viewer";
 import AccountMenu from "./account-menu";
+import ThemeToggle from "./theme-toggle";
 import Link from "./plain-link";
+import BottomNav, { type Tab } from "./bottom-nav";
 
 /** Header for standalone pages (mock test), matching the library header. */
-export default function SiteHeader({
-  viewer,
-  current,
-}: {
-  viewer: ViewerSummary;
-  current?: "test";
-}) {
+export default function SiteHeader({ viewer, current }: { viewer: ViewerSummary; current?: Tab }) {
   return (
     <header className="app-header">
       <Link className="brand" href="/">
@@ -28,8 +24,10 @@ export default function SiteHeader({
         </a>
       </nav>
       <div className="header-actions">
+        <ThemeToggle />
         <AccountMenu viewer={viewer} />
       </div>
+      <BottomNav current={current} />
     </header>
   );
 }
