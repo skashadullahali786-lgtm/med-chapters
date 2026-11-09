@@ -3560,3 +3560,54 @@ details[open] > summary .clinical-case-reveal {
   user-select: all;
   overflow-wrap: anywhere;
 }
+.topic-plan {
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.topic-plan > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.topic-plan ol {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding-left: 22px;
+}
+.plan-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+}
+.plan-row button {
+  min-height: 32px;
+  padding: 0 12px;
+}
+.plan-status {
+  font-size: 0.78rem;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.plan-row.published .plan-status {
+  color: var(--green);
+  font-weight: 600;
+}
+.plan-row.draft .plan-status {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+@media (max-width: 620px) {
+  .plan-row {
+    grid-template-columns: 1fr auto;
+  }
+  .plan-row .plan-status {
+    display: none;
+  }
+}

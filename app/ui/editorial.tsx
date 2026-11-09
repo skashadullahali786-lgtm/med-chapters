@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { planStatus, topicPlan } from "@/lib/topic-plan";
 import { Plus } from "lucide-react";
 import { revisionNoteFormat } from "@/lib/note-format";
 import {
@@ -1118,6 +1119,53 @@ export default function Editorial({ user, articles, reload, notify }: Props) {
       )}
       {tab === "Prompt" && (
         <section aria-label="Prompt builder">
+          <details className="topic-plan">
+            <summary>
+              Topic plan ·{" "}
+              {topicPlan.filter((item) => planStatus(item, articles) === "published").length}/
+              {topicPlan.length} published
+            </summary>
+            <p className="muted">
+              Pick a topic to fill the prompt, then copy it to your AI tool and import the result.
+            </p>
+            <ol>
+              {topicPlan.map((item) => {
+                const status = planStatus(item, articles);
+                const active = prompt.subject === item.subject && prompt.topic === item.topic;
+                return (
+                  <li key={item.subject + item.topic} className={"plan-row " + status}>
+                    <span>
+                      <strong>{item.topic}</strong>
+                      <span className="muted"> · {item.system}</span>
+                    </span>
+                    <span className="plan-status">
+                      {status === "published"
+                        ? "Published"
+                        : status === "draft"
+                          ? "Draft"
+                          : "Not started"}
+                    </span>
+                    <button
+                      className={active ? "primary" : "secondary"}
+                      onClick={() => {
+                        setPrompt({
+                          ...prompt,
+                          subject: item.subject,
+                          system: item.system,
+                          topic: item.topic,
+                          subtopic: "",
+                          topicType: item.topicType,
+                        });
+                        notify(`Prompt filled for ${item.topic}. Review it below, then copy.`);
+                      }}
+                    >
+                      {active ? "Selected" : "Use"}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </details>
           <div className="form-grid">
             {(["subject", "system", "topic", "topicType", "model", "format", "count"] as const).map(
               promptField,
