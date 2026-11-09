@@ -68,8 +68,7 @@ export default async function HighYield({ params }: { params: Promise<{ slug: st
           {!visitor && <PrintButton />}
         </div>
         <p className="muted">
-          Last-minute revision from our doctor-reviewed chapters. Tap a chapter name to read the
-          full explanation.
+          Last-minute revision from our chapters. Tap a chapter name to read the full explanation.
         </p>
         {subject.items.length === 0 ? (
           <p className="empty">No rapid-recall facts in these chapters yet.</p>

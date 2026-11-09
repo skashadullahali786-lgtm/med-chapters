@@ -178,8 +178,7 @@ export default function HomeHero({
           </p>
           <h1 id="home-title">High-yield medicine, one clear chapter at a time.</h1>
           <p className="home-lede">
-            Illustrated notes, flowcharts and exam-style questions with explanations. Every chapter
-            is checked by a doctor before it goes live.
+            Illustrated notes, flowcharts and exam-style questions with explanations.
           </p>
           <div className="home-actions">
             {start && (
@@ -188,8 +187,8 @@ export default function HomeHero({
               </a>
             )}
             {tier === "visitor" ? (
-              <a className="secondary" href="/signin">
-                Sign in free
+              <a className="secondary" href="#library-title">
+                Browse the library
               </a>
             ) : premium ? (
               <a className="secondary" href="/test">
@@ -208,13 +207,10 @@ export default function HomeHero({
             <li>
               <strong>{home.questions}</strong> practice questions
             </li>
-            <li>
-              <Check size={15} aria-hidden="true" /> Doctor-reviewed
-            </li>
           </ul>
           <ul className="trust-strip">
             <li>
-              <ShieldCheck size={15} aria-hidden="true" /> Reviewed by doctors before publishing
+              <ShieldCheck size={15} aria-hidden="true" /> Reviewed by doctors
             </li>
             <li>
               <Library size={15} aria-hidden="true" /> Referenced to standard textbooks and
