@@ -53,6 +53,9 @@ export default function AccountMenu({ viewer }: { viewer: ViewerSummary }) {
               })
             : "Free plan"}
         </p>
+        <a className="secondary" href="/progress">
+          Your progress
+        </a>
         {!premium && (
           <a className="primary" href="/premium">
             <Crown size={15} aria-hidden="true" /> Go Premium

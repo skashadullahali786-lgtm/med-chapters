@@ -2,6 +2,7 @@ import Workspace from "./workspace";
 import { getViewer, summarize } from "./viewer";
 import { publishedLibrary } from "@/lib/server-article";
 import { homeData } from "@/lib/home";
+import { readerHome } from "@/lib/reader-home";
 import { brandName, brandTagline, siteUrl } from "@/lib/brand";
 export const dynamic = "force-dynamic";
 
@@ -33,9 +34,11 @@ const structured = {
 };
 
 export default async function Home({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const viewer = summarize(await getViewer());
+  const full = await getViewer();
+  const viewer = summarize(full);
   const params = await searchParams;
   const home = homeData(await publishedLibrary());
+  if (full.id) home.reader = await readerHome(full.id, home.daily);
   return (
     <>
       <Workspace

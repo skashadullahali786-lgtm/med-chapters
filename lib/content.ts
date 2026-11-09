@@ -78,6 +78,13 @@ export const articleSchema = z.object({
         /** Optional shared patient scenario; consecutive questions may reuse the same case. */
         case: z.string().trim().max(1500).optional(),
         question: z.string().min(10).max(1500),
+        /** Optional picture for image-based questions: a library image or an https URL. */
+        image: z
+          .string()
+          .trim()
+          .max(400)
+          .regex(/^(\/api\/media\?id=[0-9a-f-]{36}|https:\/\/\S+)$/)
+          .optional(),
         options: z.array(z.string().min(1).max(500)).length(4),
         answer: z.number().int().min(0).max(3),
         explanations: z.array(z.string().min(5).max(1200)).length(4),

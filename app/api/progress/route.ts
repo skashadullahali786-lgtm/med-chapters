@@ -5,7 +5,8 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { schedule } from "@/lib/learning";
 const patch = z.object({
-  slug: z.string().min(1).max(120),
+  // Slugs starting with "~" are reserved for reader records (streak, test history).
+  slug: z.string().min(1).max(120).regex(/^[^~]/),
   bookmarked: z.boolean().optional(),
   completed: z.boolean().optional(),
   score: z.number().min(0).max(100).nullable().optional(),
@@ -16,10 +17,12 @@ export async function GET() {
   if (!viewer.id) return Response.json([]);
   const user = { userId: viewer.id };
   return Response.json(
-    (await getDb().select().from(progress).where(eq(progress.owner, user.userId))).map((row) => ({
-      slug: row.slug,
-      ...JSON.parse(row.data),
-    })),
+    (await getDb().select().from(progress).where(eq(progress.owner, user.userId)))
+      .filter((row) => !row.slug.startsWith("~"))
+      .map((row) => ({
+        slug: row.slug,
+        ...JSON.parse(row.data),
+      })),
     { headers: { "Cache-Control": "private, no-store" } },
   );
 }

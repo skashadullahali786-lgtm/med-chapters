@@ -1,7 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, BookOpen, Check, Crown, Lock, Stethoscope, Timer, X } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  CalendarCheck,
+  Check,
+  Crown,
+  Flame,
+  Lock,
+  Sparkles,
+  Stethoscope,
+  Timer,
+  X,
+} from "lucide-react";
+import { post, message } from "@/lib/client";
+import { withoutCitations as clean } from "@/lib/daily";
+import { subjectSlug } from "@/lib/subjects";
+import ShareButtons from "./share-buttons";
+import Link from "./plain-link";
 import type { HomeData } from "@/lib/home";
 import type { Tier } from "@/lib/plans";
 import { premiumPlans } from "@/lib/plans";
@@ -28,6 +45,7 @@ const plans = [
     items: [
       "Every question and clinical case",
       "Timed mock tests up to 50 questions",
+      "Tests from your mistakes, progress dashboard and rank",
       "Download chapters as PDF",
       "Quick-revision sheets",
       "Early access to new chapters",
@@ -37,13 +55,64 @@ const plans = [
 
 /** Landing section above the library: what the site is, a sample question, what's new. */
 export default function HomeHero({ home, tier }: { home: HomeData; tier: Tier }) {
-  const [chosen, setChosen] = useState<number | null>(null);
-  const sample = home.sample;
+  const reader = home.reader;
+  const [chosen, setChosen] = useState<number | null>(reader?.answeredToday ?? null);
+  const [streak, setStreak] = useState(reader?.streak ?? 0);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const sample = home.daily;
+  const due = reader ? reader.due.cards + reader.due.missed + reader.due.topics : 0;
+
+  async function answer(index: number) {
+    setChosen(index);
+    if (!reader) return;
+    setSaving(true);
+    try {
+      const result = await post<{ selected: number; streak: number }>("/api/daily", {
+        selected: index,
+      });
+      setChosen(result.selected);
+      setStreak(result.streak);
+    } catch (failure) {
+      setError(message(failure));
+    } finally {
+      setSaving(false);
+    }
+  }
   const start = home.latest[0];
   const premium = tier === "premium" || tier === "editor";
 
   return (
     <div className="home">
+      {reader && (
+        <Link className="home-due" href="/?view=revision">
+          <CalendarCheck size={18} aria-hidden="true" />
+          {due ? (
+            <span>
+              <strong>Due today:</strong>{" "}
+              {[
+                reader.due.cards && `${reader.due.cards} flashcards`,
+                reader.due.missed && `${reader.due.missed} missed questions`,
+                reader.due.topics && `${reader.due.topics} topics`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          ) : (
+            <span>Nothing due today. Read a new chapter or take a mock test.</span>
+          )}
+          {streak > 0 && (
+            <span className="home-streak">
+              <Flame size={15} aria-hidden="true" /> {streak}-day streak
+            </span>
+          )}
+          {due > 0 && (
+            <span className="home-due-go">
+              Start revision <ArrowRight size={14} aria-hidden="true" />
+            </span>
+          )}
+        </Link>
+      )}
       <section className="home-hero" aria-labelledby="home-title">
         <div className="home-copy">
           <p className="eyebrow">
@@ -89,11 +158,19 @@ export default function HomeHero({ home, tier }: { home: HomeData; tier: Tier })
 
         {sample && (
           <div className="home-sample" aria-labelledby="sample-title">
-            <p className="eyebrow" id="sample-title">
-              Try a question
+            <p className="eyebrow home-daily-head" id="sample-title">
+              <Sparkles size={15} aria-hidden="true" /> Question of the day
+              {streak > 0 && (
+                <span className="home-streak">
+                  <Flame size={14} aria-hidden="true" /> {streak}
+                </span>
+              )}
             </p>
-            {sample.case && <p className="home-sample-case">{sample.case}</p>}
-            <p className="home-sample-question">{sample.question}</p>
+            {sample.case && <p className="home-sample-case">{clean(sample.case)}</p>}
+            {sample.image && (
+              <img className="question-image" src={sample.image} alt="Question image" />
+            )}
+            <p className="home-sample-question">{clean(sample.question)}</p>
             <div className="home-sample-options">
               {sample.options.map((option, index) => {
                 const state =
@@ -108,25 +185,41 @@ export default function HomeHero({ home, tier }: { home: HomeData; tier: Tier })
                   <button
                     key={index}
                     className={"test-option" + state}
-                    disabled={chosen !== null}
-                    onClick={() => setChosen(index)}
+                    disabled={chosen !== null || saving}
+                    onClick={() => void answer(index)}
                   >
                     <span>{String.fromCharCode(65 + index)}</span>
-                    {option}
+                    {clean(option)}
                     {state === " right" && <Check size={16} aria-label="Correct answer" />}
                     {state === " wrong" && <X size={16} aria-label="Your answer" />}
                   </button>
                 );
               })}
             </div>
+            {error && <p className="error-text">{error}</p>}
             {chosen !== null && (
               <div className="home-sample-answer" role="status">
                 <strong>{chosen === sample.answer ? "Correct." : "Not quite."}</strong>{" "}
-                {sample.explanation}
-                <a href={"/topic/" + sample.slug + (tier === "visitor" ? "" : "#practice")}>
-                  {tier === "visitor" ? "Read the chapter" : "More questions"}: {sample.chapter}{" "}
-                  <ArrowRight size={14} aria-hidden="true" />
+                {clean(sample.explanation)}
+                {reader ? (
+                  <span className="muted">
+                    {chosen === sample.answer
+                      ? "Come back tomorrow to keep your streak."
+                      : "Saved to Revision → Missed. Come back tomorrow to keep your streak."}
+                  </span>
+                ) : (
+                  <span className="muted">
+                    <a href="/signin">Sign in free</a> to keep a daily streak.
+                  </span>
+                )}
+                <a href={"/topic/" + sample.slug}>
+                  Read the chapter: {sample.chapter} <ArrowRight size={14} aria-hidden="true" />
                 </a>
+                <ShareButtons
+                  url={"/topic/" + sample.slug}
+                  text={"Question of the day on Med Chapters: " + clean(sample.question)}
+                  card={{ question: clean(sample.question), options: sample.options.map(clean) }}
+                />
               </div>
             )}
           </div>
@@ -146,6 +239,27 @@ export default function HomeHero({ home, tier }: { home: HomeData; tier: Tier })
                   {chapter.questions} questions <ArrowRight size={14} aria-hidden="true" />
                 </span>
               </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {home.subjects.length > 0 && (
+        <section className="home-subjects" aria-labelledby="subjects-title">
+          <h2 id="subjects-title">Browse by subject</h2>
+          <div className="home-subject-links">
+            {home.subjects.map((subject) => (
+              <span key={subject.name} className="home-subject">
+                <a href={"/subject/" + subjectSlug(subject.name)}>
+                  <strong>{subject.name}</strong>
+                  <span className="muted">
+                    {subject.chapters} {subject.chapters === 1 ? "chapter" : "chapters"}
+                  </span>
+                </a>
+                <a className="home-subject-hy" href={"/high-yield/" + subjectSlug(subject.name)}>
+                  High-yield facts <ArrowRight size={13} aria-hidden="true" />
+                </a>
+              </span>
             ))}
           </div>
         </section>

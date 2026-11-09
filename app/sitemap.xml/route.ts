@@ -1,5 +1,6 @@
 import { siteUrl } from "@/lib/brand";
 import { publishedLibrary } from "@/lib/server-article";
+import { subjectSlug } from "@/lib/subjects";
 
 /** Public pages and every approved chapter, for search engines. */
 export async function GET() {
@@ -10,6 +11,10 @@ export async function GET() {
       path: "/topic/" + article.slug,
       lastmod: article.reviewedAt ?? article.updatedAt,
     })),
+    ...[...new Set(chapters.map((article) => subjectSlug(article.subject)))].flatMap((slug) => [
+      { path: "/subject/" + slug, lastmod: undefined },
+      { path: "/high-yield/" + slug, lastmod: undefined },
+    ]),
     { path: "/about", lastmod: undefined },
     { path: "/premium", lastmod: undefined },
     { path: "/test", lastmod: undefined },

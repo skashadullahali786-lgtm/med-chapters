@@ -71,6 +71,11 @@ assert.match(html, /<aside><strong>High-Yield Pearl<\/strong>/);
 assert.match(html, /<aside><strong>Clinical Correlation<\/strong>/);
 assert.match(html, /<aside><strong>Exam Trap<\/strong>/);
 assert.match(html, /name="viewport" content="width=device-width, initial-scale=1"/);
+// Downloaded copies carry the site watermark and the reader who downloaded them.
+const stamped = offlineDocument(article, {}, "", "Dr Reader · reader@example.com");
+assert.match(stamped, /class="wm"[^>]*><span>medchapters\.in<\/span>/);
+assert.match(stamped, /Downloaded by Dr Reader · reader@example\.com/);
+assert.doesNotMatch(offlineDocument(article), /Downloaded by/);
 console.log(
   "Compact notes import, visual editor round-trip, comparison table, citations and offline export passed.",
 );

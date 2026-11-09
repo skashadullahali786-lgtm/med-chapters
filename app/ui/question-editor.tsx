@@ -34,6 +34,17 @@ export default function QuestionEditor({
             />
           </label>
           <label>
+            Image (optional): a library image link such as /api/media?id=… or an https:// address
+            <input
+              value={question.image ?? ""}
+              placeholder="/api/media?id=…"
+              onChange={(event) => change(index, { image: event.target.value.trim() || undefined })}
+            />
+          </label>
+          {question.image && (
+            <img className="question-image" src={question.image} alt="Question image preview" />
+          )}
+          <label>
             Question
             <textarea
               value={question.question}

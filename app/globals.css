@@ -5330,3 +5330,443 @@ h1 {
   border-color: var(--error);
   color: var(--error);
 }
+
+/* ---------- Daily question, due banner, subjects, share ---------- */
+.home-due {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--green);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  text-decoration: none;
+}
+.home-due:hover {
+  border-color: var(--green);
+}
+.home-due-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--green);
+  font-weight: 650;
+}
+.home-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff1e0;
+  color: #b4540a;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.home-daily-head {
+  display: flex;
+  width: 100%;
+}
+.home-daily-head .home-streak {
+  margin-left: auto;
+}
+.question-image {
+  display: block;
+  max-width: 100%;
+  max-height: 340px;
+  margin: 0 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  object-fit: contain;
+}
+.error-text {
+  margin: 8px 0 0;
+  color: var(--error);
+  font-size: 14px;
+}
+.home-subject-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.home-subject {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.home-subject a:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.home-subject-hy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.share-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.share-buttons a,
+.share-buttons button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.share-buttons a:hover,
+.share-buttons button:hover {
+  border-color: var(--green);
+}
+.share-buttons .share-whatsapp {
+  color: #128c4b;
+}
+.dark .share-buttons .share-whatsapp,
+[data-theme="dark"] .share-buttons .share-whatsapp {
+  color: #5fd38f;
+}
+@media (max-width: 620px) {
+  .home-due-go {
+    margin-left: 0;
+  }
+}
+.test-rank {
+  font-weight: 650;
+  color: var(--green);
+}
+.test-history {
+  margin-top: 24px;
+}
+.test-history h2 {
+  margin-bottom: 8px;
+  font-size: 19px;
+}
+.test-history table,
+.progress-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.test-history th,
+.test-history td,
+.progress-table th,
+.progress-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.test-history th,
+.progress-table th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 13px;
+}
+.test-history > a {
+  display: inline-block;
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+/* ---------- Progress dashboard ---------- */
+.progress-page {
+  max-width: 960px;
+}
+.progress-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.progress-stats > div {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.progress-stats svg {
+  color: var(--green);
+}
+.progress-stats strong {
+  font-size: 24px;
+}
+.progress-stats span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.progress-premium {
+  position: relative;
+}
+.progress-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.progress-grid > div {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.progress-grid h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 18px;
+}
+.progress-premium.locked .progress-grid {
+  filter: blur(3px);
+  user-select: none;
+  pointer-events: none;
+}
+.progress-premium.locked .lock-notice {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: min(520px, 92%);
+  margin: 0;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 12px 36px rgb(30 50 40 / 14%);
+}
+.progress-bars,
+.progress-weak {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.progress-bars li {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) 2fr auto;
+  align-items: center;
+  gap: 10px;
+}
+.progress-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--line);
+}
+.progress-bar span {
+  display: block;
+  height: 100%;
+  background: var(--green);
+}
+.progress-bar span.low {
+  background: var(--error);
+}
+.progress-weak li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.progress-weak .low {
+  color: var(--error);
+  font-weight: 650;
+}
+.progress-cta {
+  display: inline-block;
+  margin-top: 12px;
+  text-decoration: none;
+}
+@media (max-width: 700px) {
+  .progress-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .progress-premium.locked .lock-notice {
+    position: relative;
+    inset: auto;
+    width: auto;
+    margin-top: -60px;
+    transform: none;
+  }
+}
+
+/* ---------- Print: compact one-page revision sheet ---------- */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  .site-footer,
+  .share-buttons,
+  .lock-teaser,
+  .chapter-flashcards,
+  .toast,
+  .install-app,
+  .exam-side {
+    display: none !important;
+  }
+  /* With the revision sheet open, print only the sheet. */
+  body:has(.revision-sheet) .practice,
+  body:has(.revision-sheet) .references-section,
+  body:has(.revision-sheet) .reader-tabs,
+  body:has(.revision-sheet) .article-meta,
+  body:has(.revision-sheet) .topic-glance {
+    display: none !important;
+  }
+  .revision-sheet {
+    font-size: 10.5pt;
+    line-height: 1.4;
+  }
+  .revision-sheet h2,
+  .revision-sheet h3 {
+    break-after: avoid;
+    margin-top: 8px;
+  }
+  .revision-sheet table,
+  .revision-sheet ul,
+  .revision-sheet blockquote {
+    break-inside: avoid;
+  }
+  .content,
+  .reader-content {
+    padding: 0 !important;
+  }
+}
+
+/* ---------- Subject and High-yield pages ---------- */
+.subject-lede {
+  margin: -8px 0 14px;
+  max-width: 46em;
+}
+.subject-actions,
+.high-yield-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 20px;
+}
+.subject-actions a,
+.print-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}
+.high-yield-head {
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.high-yield-head h1 {
+  margin: 0;
+}
+.subject-group {
+  margin-bottom: 22px;
+}
+.subject-group h2 {
+  margin-bottom: 10px;
+  font-size: 19px;
+}
+.high-yield-list {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+  padding-left: 26px;
+  line-height: 1.5;
+}
+.high-yield-list li::marker {
+  color: var(--green);
+  font-weight: 700;
+}
+.high-yield-source {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+@media print {
+  .high-yield-page .reader-breadcrumb,
+  .print-button {
+    display: none !important;
+  }
+  .high-yield-list {
+    gap: 3px;
+    font-size: 10.5pt;
+  }
+}
+.install-app button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 650;
+}
+
+/* ---------- Printed / PDF copies: site watermark and the reader's name ---------- */
+.print-stamp {
+  display: none;
+}
+@media print {
+  .print-stamp {
+    display: block;
+  }
+  .print-watermark {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+  .print-watermark span {
+    transform: rotate(-30deg);
+    color: #32634c;
+    font:
+      700 72px system-ui,
+      sans-serif;
+    opacity: 0.1;
+    white-space: nowrap;
+  }
+  .print-footer {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 51;
+    margin: 0;
+    padding: 3px 0;
+    border-top: 1px solid #bbb;
+    background: #fff;
+    color: #444 !important;
+    font-size: 8.5pt;
+    text-align: center;
+  }
+  body {
+    padding-bottom: 24px;
+  }
+}
+
+/* Exam colours are also needed by the status key on the instructions screen. */
+.test-page {
+  --exam-blue: #2b5797;
+  --exam-green: #3d9b35;
+  --exam-red: #d9412b;
+  --exam-purple: #6f42c1;
+}

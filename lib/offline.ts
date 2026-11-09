@@ -1,4 +1,4 @@
-import { brandName, brandTagline } from "./brand";
+import { brandName, brandTagline, siteUrl } from "./brand";
 import type { Article } from "./content";
 import { parseDiagram } from "./diagram";
 import { parseCase } from "./clinical-case";
@@ -23,6 +23,8 @@ export function offlineDocument(
   article: Article,
   images: Record<string, string> = {},
   diagram = "",
+  /** Who downloaded it ("Name · email"), shown in the footer of every printed page. */
+  owner = "",
 ) {
   const h = escapeHtml;
   function inline(text: string): string {
@@ -132,9 +134,9 @@ export function offlineDocument(
         `<li id="reference-${index + 1}">${/^https:\/\//.test(item.url) ? `<a href="${h(item.url)}">${h(item.title)}</a>` : h(item.title)}</li>`,
     )
     .join("");
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${h(article.title)} · ${h(brandName)}</title><style>html{color-scheme:light dark}body{margin:0;font:17px/1.75 system-ui,sans-serif}main{max-width:900px;margin:auto;padding:30px 24px 60px}h1,h2{line-height:1.25}a{color:inherit;text-underline-offset:4px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #8886;padding:8px;text-align:left}figure{margin:24px 0}img{display:block;max-width:100%;height:auto;max-height:65vh}figcaption,small{font-size:.85em}li{margin:4px 0}aside{margin:12px 0;padding:8px 12px;border-inline-start:3px solid #5a8470}aside p{margin:4px 0;white-space:pre-line}.tree{margin:16px 0;padding:10px 14px;border:1px solid #8886;border-radius:8px}.tree ul{list-style:none;margin:0;padding-inline-start:16px;border-inline-start:1px solid #8886}.tree>ul{border:0;padding:0}.lbl{position:relative;display:inline-block}.mk{position:absolute;transform:translate(-50%,-50%);min-width:22px;height:22px;border-radius:11px;background:#1f4d38;color:#fff;font:600 12px/22px system-ui;text-align:center}.case{margin:16px 0;padding:10px 14px;border:1px solid #8886;border-radius:8px}summary{cursor:pointer;font-weight:600}</style><main><small>${h(brandName)} · ${h(article.subject)} / ${h(article.system)}${article.status === "sample" ? " · Sample · unreviewed" : ""}</small><h1>${h(article.title)}</h1><small>${h(brandTagline)}</small><p>${h(article.summary)}</p>${image(diagram, "Pinna · schematic, not to scale")}${body}${recallAfter < 0 ? recall : ""}${references ? `<h2>References</h2><ol>${references}</ol>` : ""}</main></html>`;
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${h(article.title)} · ${h(brandName)}</title><style>html{color-scheme:light dark}body{margin:0;font:17px/1.75 system-ui,sans-serif}main{max-width:900px;margin:auto;padding:30px 24px 60px}h1,h2{line-height:1.25}a{color:inherit;text-underline-offset:4px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #8886;padding:8px;text-align:left}figure{margin:24px 0}img{display:block;max-width:100%;height:auto;max-height:65vh}figcaption,small{font-size:.85em}li{margin:4px 0}aside{margin:12px 0;padding:8px 12px;border-inline-start:3px solid #5a8470}aside p{margin:4px 0;white-space:pre-line}.tree{margin:16px 0;padding:10px 14px;border:1px solid #8886;border-radius:8px}.tree ul{list-style:none;margin:0;padding-inline-start:16px;border-inline-start:1px solid #8886}.tree>ul{border:0;padding:0}.lbl{position:relative;display:inline-block}.mk{position:absolute;transform:translate(-50%,-50%);min-width:22px;height:22px;border-radius:11px;background:#1f4d38;color:#fff;font:600 12px/22px system-ui;text-align:center}.case{margin:16px 0;padding:10px 14px;border:1px solid #8886;border-radius:8px}summary{cursor:pointer;font-weight:600}.wm{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:9}.wm span{transform:rotate(-30deg);font:700 72px system-ui,sans-serif;color:#32634c;opacity:.1;white-space:nowrap}.owner{margin-top:40px;padding-top:10px;border-top:1px solid #8886;font-size:12px;opacity:.75}@media print{.owner{position:fixed;bottom:0;left:0;right:0;margin:0;padding:4px 0;background:#fff;text-align:center}main{padding-bottom:40px}}</style><div class="wm" aria-hidden="true"><span>${h(siteUrl.replace("https://", ""))}</span></div><main><small>${h(brandName)} · ${h(article.subject)} / ${h(article.system)}${article.status === "sample" ? " · Sample · unreviewed" : ""}</small><h1>${h(article.title)}</h1><small>${h(brandTagline)}</small><p>${h(article.summary)}</p>${image(diagram, "Pinna · schematic, not to scale")}${body}${recallAfter < 0 ? recall : ""}${references ? `<h2>References</h2><ol>${references}</ol>` : ""}<p class="owner">${owner ? "Downloaded by " + h(owner) + " · " : ""}${h(siteUrl.replace("https://", ""))} · For personal study only; do not share or resell.</p></main></html>`;
 }
-export async function downloadNotes(article: Article, svg?: SVGSVGElement | null) {
+export async function downloadNotes(article: Article, svg?: SVGSVGElement | null, owner = "") {
   const images: Record<string, string> = {};
   const sources = [
     ...new Set(
@@ -169,7 +171,9 @@ export async function downloadNotes(article: Article, svg?: SVGSVGElement | null
     ? "data:image/svg+xml," + encodeURIComponent(new XMLSerializer().serializeToString(copy))
     : "";
   const url = URL.createObjectURL(
-    new Blob([offlineDocument(article, images, diagram)], { type: "text/html;charset=utf-8" }),
+    new Blob([offlineDocument(article, images, diagram, owner)], {
+      type: "text/html;charset=utf-8",
+    }),
   );
   const link = document.createElement("a");
   link.href = url;

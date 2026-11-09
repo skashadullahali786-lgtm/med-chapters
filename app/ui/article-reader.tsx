@@ -21,6 +21,8 @@ import type { GatedArticle as Article } from "@/lib/gating";
 import { hasPremium, type Tier } from "@/lib/plans";
 import LockNotice from "./lock-notice";
 import FlipDeck from "./flip-deck";
+import ShareButtons from "./share-buttons";
+import { withoutCitations } from "@/lib/daily";
 import { message, post, statusLabel, type StudyProgress, type StudyUpdate } from "@/lib/client";
 import DiagramViewer from "./diagram-viewer";
 import TopicNavigation, { libraryPath } from "./topic-navigation";
@@ -47,6 +49,8 @@ type Props = {
   signedIn?: boolean;
   /** Reader plan; previews in the editor omit it and get every tool. */
   tier?: Tier;
+  /** Reader's name and email, printed on downloaded copies. */
+  owner?: string;
 };
 
 const noteViewKey = "med-chapters:note-view";
@@ -80,6 +84,7 @@ export default function ArticleReader({
   notify,
   signedIn,
   tier = "editor",
+  owner = "",
 }: Props) {
   const router = useRouter();
   const [answers, setAnswers] = useState<Record<number, number>>({});
@@ -168,6 +173,7 @@ export default function ArticleReader({
       await downloadNotes(
         article,
         document.querySelector<SVGSVGElement>(".reading .diagram-figure svg.ear"),
+        owner,
       );
       notify?.("Offline notes downloaded.");
     } catch (error) {
@@ -225,7 +231,11 @@ export default function ArticleReader({
         message: report.trim(),
       });
       setReport("");
-      notify?.("Correction added to review queue.");
+      notify?.(
+        tier === "editor"
+          ? "Correction added to review queue."
+          : "Thank you! Our doctors will check it.",
+      );
     } catch (error) {
       notify?.(message(error));
     } finally {
@@ -454,7 +464,7 @@ export default function ArticleReader({
                   <Maximize2 size={18} aria-hidden="true" />
                 )}
               </button>
-              {signedIn && tier === "editor" && (
+              {signedIn && (
                 <button
                   className="icon-button"
                   title="Report correction"
@@ -760,6 +770,13 @@ export default function ArticleReader({
                             </div>
                           )}
                           <fieldset className={"question practice-slide " + direction}>
+                            {question.image && (
+                              <img
+                                className="question-image"
+                                src={question.image}
+                                alt={"Image for question " + (index + 1)}
+                              />
+                            )}
                             <legend ref={questionHeading} tabIndex={-1}>
                               {index + 1}. {question.question}
                             </legend>
@@ -824,6 +841,18 @@ export default function ArticleReader({
                                 <a href="#recall" onClick={(event) => jumpTo(event, "recall")}>
                                   Review notes ↑
                                 </a>
+                                {!preview && article.status === "published" && (
+                                  <ShareButtons
+                                    url={"/topic/" + article.slug + "#practice"}
+                                    text={
+                                      "Can you answer this? " + withoutCitations(question.question)
+                                    }
+                                    card={{
+                                      question: withoutCitations(question.question),
+                                      options: question.options.map(withoutCitations),
+                                    }}
+                                  />
+                                )}
                               </div>
                             )}
                           </fieldset>
@@ -905,29 +934,41 @@ export default function ArticleReader({
                 </ol>
               </section>
             )}
-            {!preview && signedIn && tier === "editor" && (
+            {!preview && article.status === "published" && (
               <details className="report-correction" ref={correctionRef}>
-                <summary>Report correction</summary>
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void reportCorrection();
-                  }}
-                >
-                  <label>
-                    Correction
-                    <textarea
-                      minLength={10}
-                      maxLength={3000}
-                      required
-                      value={report}
-                      onChange={(event) => setReport(event.target.value)}
-                    />
-                  </label>
-                  <button className="secondary" disabled={reportBusy || report.trim().length < 10}>
-                    Submit correction
-                  </button>
-                </form>
+                <summary>Spotted an error? Report it</summary>
+                {!signedIn ? (
+                  <p className="muted">
+                    <a href={"/signin?return_to=" + encodeURIComponent("/topic/" + article.slug)}>
+                      Sign in free
+                    </a>{" "}
+                    to send a correction to our doctors.
+                  </p>
+                ) : (
+                  <form
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void reportCorrection();
+                    }}
+                  >
+                    <label>
+                      What is wrong, and where? (A source helps our doctors check it.)
+                      <textarea
+                        minLength={10}
+                        maxLength={3000}
+                        required
+                        value={report}
+                        onChange={(event) => setReport(event.target.value)}
+                      />
+                    </label>
+                    <button
+                      className="secondary"
+                      disabled={reportBusy || report.trim().length < 10}
+                    >
+                      Submit correction
+                    </button>
+                  </form>
+                )}
               </details>
             )}
             {(connections.leadsTo.length > 0 || connections.mentionedIn.length > 0) && (

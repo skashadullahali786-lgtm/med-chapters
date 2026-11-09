@@ -1,8 +1,9 @@
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, gte } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { corrections } from "@/db/schema";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
+import { getViewer } from "@/app/viewer";
 const schema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("report"),
@@ -19,16 +20,14 @@ export async function GET() {
   const user = await getChatGPTUser();
   if (!user) return new Response("Unauthorized", { status: 401 });
   return Response.json(
-    await getDb()
-      .select()
-      .from(corrections)
-      .where(eq(corrections.owner, user.userId))
-      .orderBy(desc(corrections.createdAt)),
+    await getDb().select().from(corrections).orderBy(desc(corrections.createdAt)).limit(200),
     { headers: { "Cache-Control": "private, no-store" } },
   );
 }
 export async function POST(req: Request) {
-  const user = await getChatGPTUser();
+  // Any signed-in reader may report an error; only editors may resolve reports.
+  const viewer = await getViewer();
+  const user = viewer.id ? { userId: viewer.id } : null;
   if (!user) return new Response("Unauthorized", { status: 401 });
   if (req.headers.get("origin") !== new URL(req.url).origin)
     return new Response("Forbidden", { status: 403 });
@@ -38,6 +37,13 @@ export async function POST(req: Request) {
     const input = schema.parse(JSON.parse(text));
     const db = getDb();
     if (input.action === "report") {
+      // A few reports per reader per day keeps the editors' queue free of spam.
+      const since = new Date(Date.now() - 86400000).toISOString();
+      const recent = await db
+        .select({ id: corrections.id })
+        .from(corrections)
+        .where(and(eq(corrections.owner, user.userId), gte(corrections.createdAt, since)));
+      if (recent.length >= 10) throw Error("Thanks! You've sent many reports today; try tomorrow.");
       await db.insert(corrections).values({
         id: crypto.randomUUID(),
         owner: user.userId,
@@ -46,6 +52,7 @@ export async function POST(req: Request) {
         createdAt: new Date().toISOString(),
       });
     } else {
+      if (!(await getChatGPTUser())) return new Response("Unauthorized", { status: 401 });
       const result = await db
         .update(corrections)
         .set({
@@ -53,7 +60,7 @@ export async function POST(req: Request) {
           resolution: input.resolution,
           resolvedAt: new Date().toISOString(),
         })
-        .where(and(eq(corrections.id, input.id), eq(corrections.owner, user.userId)))
+        .where(eq(corrections.id, input.id))
         .returning();
       if (!result.length) return new Response("Not found", { status: 404 });
     }

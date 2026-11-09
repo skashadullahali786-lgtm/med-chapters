@@ -5,13 +5,14 @@ import { registerHooks } from "node:module";
 registerHooks({
   resolve(specifier, context, nextResolve) {
     const internal =
-      /^\.\/(content|plans|gating)$/.test(specifier) && context.parentURL?.includes("/lib/");
+      /^\.\/(content|plans|gating|daily)$/.test(specifier) && context.parentURL?.includes("/lib/");
     return nextResolve(internal ? specifier + ".ts" : specifier, context);
   },
 });
 
 const { gateArticle, mediaIds } = await import("../lib/gating.ts");
 const { buildTest } = await import("../lib/mock-test.ts");
+const { dailyQuestion, streak, previousDay, withoutCitations } = await import("../lib/daily.ts");
 const { signSession, verifySession, safeReturnPath, usableSecret } =
   await import("../lib/reader-session.ts");
 
@@ -108,6 +109,23 @@ assert.deepEqual(
   buildTest([article], "premium", { seed: 42 }),
 );
 assert.equal(buildTest([article], "premium", { subject: "Medicine" }).length, 0);
+
+// 3c. Custom tests draw only from the chosen questions.
+assert.deepEqual(
+  buildTest([article], "premium", { only: new Set(["gating-sample#3"]) }).map((q) => q.index),
+  [3],
+);
+assert.equal(buildTest([article], "premium", { skip: new Set(["gating-sample#0"]) }).length, 4);
+
+// 3d. Question of the day: same for everyone on a day; streaks count consecutive days.
+assert.deepEqual(dailyQuestion([article], "2026-11-10"), dailyQuestion([article], "2026-11-10"));
+assert.equal(dailyQuestion([], "2026-11-10"), undefined);
+assert.equal(previousDay("2026-03-01"), "2026-02-28");
+const days = (...list) => ({ days: Object.fromEntries(list.map((d) => [d, { correct: true }])) });
+assert.equal(streak(days("2026-11-08", "2026-11-09", "2026-11-10"), "2026-11-10"), 3);
+assert.equal(streak(days("2026-11-08", "2026-11-09"), "2026-11-10"), 2); // still alive today
+assert.equal(streak(days("2026-11-07"), "2026-11-10"), 0);
+assert.equal(withoutCitations("Kasai before 60 days [3]."), "Kasai before 60 days.");
 
 // 4. Sessions: signed, expiring, tamper-proof.
 const secret = "x".repeat(40);

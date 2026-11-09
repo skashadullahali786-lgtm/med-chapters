@@ -2,8 +2,17 @@ import { Crown, Lock, Timer } from "lucide-react";
 import { brandName } from "@/lib/brand";
 import { publishedLibrary } from "@/lib/server-article";
 import { redirect } from "next/navigation";
-import { buildTest, newSeed, freeTestSize, secondsPerQuestion, testSizes } from "@/lib/mock-test";
+import {
+  testModes,
+  type TestMode,
+  buildTest,
+  newSeed,
+  freeTestSize,
+  secondsPerQuestion,
+  testSizes,
+} from "@/lib/mock-test";
 import { hasPremium } from "@/lib/plans";
+import { customPool, testHistory } from "@/lib/test-history";
 import { getViewer, summarize } from "@/app/viewer";
 import SiteHeader from "@/app/ui/site-header";
 import SiteFooter from "@/app/ui/site-footer";
@@ -25,7 +34,7 @@ export default async function TestPage({ searchParams }: { searchParams: Promise
   // Each test has its own seed in the URL, so the page renders the same questions every time.
   if (!Number.isSafeInteger(seed) || seed < 1) {
     const query = new URLSearchParams();
-    for (const key of ["subject", "count"]) {
+    for (const key of ["subject", "count", "mode"]) {
       const value = first(params[key]);
       if (value) query.set(key, value);
     }
@@ -39,11 +48,17 @@ export default async function TestPage({ searchParams }: { searchParams: Promise
   const subject = subjects.find((item) => item === first(params.subject));
   const premium = hasPremium(viewer.tier);
   const total = library.reduce((sum, article) => sum + article.mcqs.length, 0);
+  const requested = first(params.mode) as TestMode | undefined;
+  // Custom tests (wrong answers, untried questions) are Premium.
+  const mode: TestMode = premium && requested && requested in testModes ? requested : "all";
+  const pool = viewer.id && mode !== "all" ? await customPool(viewer.id, library, mode) : {};
   const questions = buildTest(library, viewer.tier, {
     subject,
     count: Number(first(params.count)),
     seed,
+    ...pool,
   });
+  const history = viewer.id ? (await testHistory(viewer.id)).slice(0, 5) : [];
 
   return (
     <div className="app">
@@ -62,6 +77,16 @@ export default async function TestPage({ searchParams }: { searchParams: Promise
 
         {premium ? (
           <form className="test-setup" method="get" action="/test">
+            <label>
+              Test type
+              <select name="mode" defaultValue={mode}>
+                {Object.entries(testModes).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
             <label>
               Subject
               <select name="subject" defaultValue={subject ?? ""}>
@@ -139,11 +164,58 @@ export default async function TestPage({ searchParams }: { searchParams: Promise
             key={seed}
             questions={questions}
             premium={premium}
+            mode={mode}
+            subject={subject ?? ""}
             candidate={summary.name || "Candidate"}
             seconds={questions.length * secondsPerQuestion}
           />
         ) : (
-          <p className="empty">No questions yet for this subject.</p>
+          <p className="empty">
+            {mode === "mistakes"
+              ? "No wrong answers to practise. Well done!"
+              : mode === "new"
+                ? "You have tried every question here."
+                : "No questions yet for this subject."}
+          </p>
+        )}
+        {history.length > 0 && (
+          <section className="test-history" aria-labelledby="history-title">
+            <h2 id="history-title">Your recent tests</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Type</th>
+                  <th>Score</th>
+                  <th>Marks</th>
+                </tr>
+              </thead>
+              <tbody>
+                {history.map((result) => (
+                  <tr key={result.at}>
+                    <td>
+                      {new Date(result.at).toLocaleDateString("en-IN", {
+                        timeZone: "Asia/Kolkata",
+                        day: "numeric",
+                        month: "short",
+                      })}
+                    </td>
+                    <td>
+                      {testModes[result.mode]}
+                      {result.subject ? " · " + result.subject : ""}
+                    </td>
+                    <td>
+                      {result.correct}/{result.total} ({result.percent}%)
+                    </td>
+                    <td>
+                      {result.marks}/{result.total * 4}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <a href="/progress">See your full progress →</a>
+          </section>
         )}
       </main>
       <SiteFooter />

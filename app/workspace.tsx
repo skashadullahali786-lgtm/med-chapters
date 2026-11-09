@@ -27,6 +27,7 @@ import type { ViewerSummary } from "./viewer";
 import AccountMenu from "./ui/account-menu";
 import SiteFooter from "./ui/site-footer";
 import HomeHero from "./ui/home-hero";
+import PrintStamp from "./ui/print-stamp";
 import type { HomeData } from "@/lib/home";
 import { searchScore, relatedTopics } from "@/lib/search";
 
@@ -334,6 +335,7 @@ export default function Workspace({
             notify={notify}
             signedIn={signedIn}
             tier={viewer.tier}
+            owner={[viewer.name, viewer.email].filter(Boolean).join(" · ")}
           />
         ) : (
           <>
@@ -620,6 +622,7 @@ export default function Workspace({
         )}
       </main>
       <SiteFooter />
+      <PrintStamp name={viewer.name} email={viewer.email} />
       {notice && (
         <div className="toast" role="status">
           <span>{notice}</span>

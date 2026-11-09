@@ -1,9 +1,11 @@
 import Link from "@/app/ui/plain-link";
 import { brandName } from "@/lib/brand";
+import InstallApp from "./install-app";
 
 export default function SiteFooter() {
   return (
     <footer className="site-footer">
+      <InstallApp />
       <nav aria-label="Site">
         <Link href="/about">About</Link>
         <Link href="/contact">Contact</Link>

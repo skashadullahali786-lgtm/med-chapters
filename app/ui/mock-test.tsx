@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Crown, UserRound, X } from "lucide-react";
-import type { TestQuestion } from "@/lib/mock-test";
+import type { TestMode, TestQuestion } from "@/lib/mock-test";
+import { post, message } from "@/lib/client";
+import ShareButtons from "./share-buttons";
 
 /** Citation marks like [2] point at the chapter's reference list, which a test does not show. */
 const clean = (text: string) => text.replace(/\s*\[\d+(?:\s*[,–-]\s*\d+)*\]/g, "");
@@ -30,12 +32,22 @@ export default function MockTest({
   premium,
   seconds,
   candidate,
+  mode,
+  subject,
 }: {
   questions: TestQuestion[];
   premium: boolean;
   seconds: number;
   candidate: string;
+  mode: TestMode;
+  subject: string;
 }) {
+  const [saved, setSaved] = useState<{
+    percentile?: number;
+    best: number;
+    taken: number;
+  } | null>(null);
+  const [saveError, setSaveError] = useState("");
   const [started, setStarted] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -71,7 +83,21 @@ export default function MockTest({
   }, [started, submitted]);
 
   useEffect(() => {
-    if (submitted) top.current?.scrollIntoView({ block: "start" });
+    if (!submitted) return;
+    top.current?.scrollIntoView({ block: "start" });
+    // Scored and saved on the server; wrong answers go to Revision → Missed.
+    post<{ percentile?: number; best: number; taken: number }>("/api/test-results", {
+      mode,
+      subject,
+      seconds: seconds - left,
+      answers: questions.map((q, index) => ({
+        slug: q.slug,
+        index: q.index,
+        selected: answers[index] ?? null,
+      })),
+    }).then(setSaved, (failure) => setSaveError(message(failure)));
+    // Runs once, when the test is submitted.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [submitted]);
 
   const status = (index: number): Status => {
@@ -164,6 +190,18 @@ export default function MockTest({
             NEET-PG marking: <strong>{correct * 4 - (attempted - correct)}</strong> /{" "}
             {questions.length * 4} (+4 correct, −1 wrong)
           </span>
+          {saved && (
+            <span className="test-rank">
+              {saved.percentile !== undefined
+                ? `Better than ${saved.percentile}% of tests taken on Med Chapters`
+                : "Your rank appears once more readers have taken tests"}
+              {" · "}best {saved.best}% over {saved.taken} {saved.taken === 1 ? "test" : "tests"}
+            </span>
+          )}
+          {saveError && <span className="error-text">{saveError}</span>}
+          {attempted > correct && (
+            <span className="muted">Wrong answers were added to Revision → Missed.</span>
+          )}
           <span>
             {percent}% · {attempted} attempted · {attempted - correct} wrong · time used{" "}
             {clock(seconds - left)}
@@ -182,12 +220,19 @@ export default function MockTest({
             >
               New test
             </a>
+            <a className="secondary" href="/progress">
+              Your progress
+            </a>
             {!premium && (
               <a className="secondary" href="/premium">
                 <Crown size={15} aria-hidden="true" /> Full tests with Premium
               </a>
             )}
           </div>
+          <ShareButtons
+            url="/test"
+            text={`I scored ${correct}/${questions.length} (${correct * 4 - (attempted - correct)} marks) on a Med Chapters mock test. Try one:`}
+          />
         </div>
         <ol className="test-review">
           {questions.map((q, index) => {
@@ -255,6 +300,7 @@ export default function MockTest({
           </div>
           <div className="exam-qtext">
             {q.case && <p className="exam-case">{clean(q.case)}</p>}
+            {q.image && <img className="question-image" src={q.image} alt="Question image" />}
             <p className="exam-stem">{clean(q.question)}</p>
             <div className="exam-options" role="radiogroup" aria-label="Options">
               {q.options.map((option, index) => (

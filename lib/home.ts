@@ -1,31 +1,34 @@
 import type { Article } from "./content";
+import { dailyQuestion, type DailyQuestion } from "./daily";
 
 export type HomeData = {
   chapters: number;
   questions: number;
+  subjects: { name: string; chapters: number }[];
   latest: { slug: string; title: string; subject: string; summary: string; questions: number }[];
-  sample?: {
-    slug: string;
-    chapter: string;
-    case?: string;
-    question: string;
-    options: string[];
-    answer: number;
-    explanation: string;
-    takeaway: string;
+  /** Question of the Day: the same free question for everyone on an Indian calendar day. */
+  daily?: DailyQuestion;
+  /** Signed-in readers only. */
+  reader?: {
+    streak: number;
+    best: number;
+    /** The answer chosen today, if already answered. */
+    answeredToday?: number;
+    due: { cards: number; missed: number; topics: number };
   };
 };
 
-/** Home page summary. The sample question is a deliberate free preview of one chapter. */
 export function homeData(library: Article[]): HomeData {
   const sorted = [...library].sort((a, b) =>
     String(b.reviewedAt ?? "").localeCompare(String(a.reviewedAt ?? "")),
   );
-  const source = sorted.find((article) => article.mcqs.length);
-  const question = source?.mcqs[0];
+  const counts = new Map<string, number>();
+  for (const article of library)
+    counts.set(article.subject, (counts.get(article.subject) ?? 0) + 1);
   return {
     chapters: library.length,
     questions: library.reduce((sum, article) => sum + article.mcqs.length, 0),
+    subjects: [...counts].map(([name, chapters]) => ({ name, chapters })),
     latest: sorted.slice(0, 6).map((article) => ({
       slug: article.slug,
       title: article.title,
@@ -33,18 +36,6 @@ export function homeData(library: Article[]): HomeData {
       summary: article.summary,
       questions: article.mcqs.length,
     })),
-    sample:
-      source && question
-        ? {
-            slug: source.slug,
-            chapter: source.title,
-            case: question.case,
-            question: question.question,
-            options: question.options,
-            answer: question.answer,
-            explanation: question.explanations[question.answer],
-            takeaway: question.takeaway,
-          }
-        : undefined,
+    daily: dailyQuestion(library),
   };
 }
