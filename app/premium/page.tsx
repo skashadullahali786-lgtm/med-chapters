@@ -2,7 +2,9 @@ import SiteFooter from "@/app/ui/site-footer";
 import Link from "@/app/ui/plain-link";
 import { Check, Crown } from "lucide-react";
 import { brandName } from "@/lib/brand";
-import { premiumFeatures, premiumPlans } from "@/lib/plans";
+import { premiumFeatures } from "@/lib/plans";
+import { paymentsEnabled, paymentsTestMode } from "@/lib/payments-config";
+import BuyPremium from "@/app/ui/buy-premium";
 import { getViewer } from "@/app/viewer";
 export const dynamic = "force-dynamic";
 export const metadata = { title: `Premium · ${brandName}` };
@@ -40,27 +42,23 @@ export default async function Premium() {
             </li>
           ))}
         </ul>
-        <div className="plan-grid">
-          {premiumPlans.map((plan) => (
-            <div key={plan.id} className={"plan" + ("best" in plan && plan.best ? " best" : "")}>
-              {"best" in plan && plan.best && <span className="plan-tag">Best value</span>}
-              <h2>{plan.label}</h2>
-              <p className="plan-price">₹{plan.price}</p>
-              <p className="muted">
-                {plan.months === 1
-                  ? "per month"
-                  : `≈ ₹${Math.round(plan.price / plan.months)}/month`}
-              </p>
-            </div>
-          ))}
-        </div>
+        <BuyPremium
+          enabled={paymentsEnabled()}
+          signedIn={viewer.kind === "reader"}
+          testMode={paymentsTestMode()}
+        />
+        {!paymentsEnabled() && (
+          <p className="muted">
+            Payments open soon (UPI, cards and netbanking).{" "}
+            {viewer.kind === "visitor" ? (
+              <a href="/signin?return_to=/premium">Create a free account</a>
+            ) : (
+              "Your free account is ready."
+            )}
+          </p>
+        )}
         <p className="muted">
-          Payments open soon (UPI, cards and netbanking).{" "}
-          {viewer.kind === "visitor" ? (
-            <a href="/signin?return_to=/premium">Create a free account</a>
-          ) : (
-            "Your free account is ready."
-          )}
+          See <Link href="/refunds">refunds and cancellation</Link>.
         </p>
         <p className="muted signin-fineprint">
           <Link href="/">Back to the library</Link>

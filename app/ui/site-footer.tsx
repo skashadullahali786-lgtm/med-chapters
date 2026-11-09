@@ -9,6 +9,7 @@ export default function SiteFooter() {
         <Link href="/premium">Premium</Link>
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>
+        <Link href="/refunds">Refunds</Link>
       </nav>
       <p className="muted">
         © {new Date().getFullYear()} {brandName} · For education, not medical advice · Built by

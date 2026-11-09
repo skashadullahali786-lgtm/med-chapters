@@ -122,3 +122,19 @@ export const readers = sqliteTable("readers", {
   createdAt: text("created_at").notNull(),
   lastSeenAt: text("last_seen_at").notNull(),
 });
+/** Premium purchases (Razorpay orders). One row per order; `paid` once verified. */
+export const payments = sqliteTable(
+  "payments",
+  {
+    id: text("id").primaryKey(),
+    readerId: text("reader_id").notNull(),
+    plan: text("plan").notNull(),
+    amount: integer("amount").notNull(),
+    currency: text("currency").notNull().default("INR"),
+    status: text("status").notNull().default("created"),
+    paymentId: text("payment_id"),
+    createdAt: text("created_at").notNull(),
+    paidAt: text("paid_at"),
+  },
+  (table) => [index("payments_reader_idx").on(table.readerId)],
+);

@@ -51,8 +51,9 @@ export default function Privacy() {
         </p>
         <h2>Payments</h2>
         <p>
-          Premium payments are not open yet. When they are, payment details will be handled by the
-          payment provider, not stored by {brandName}, and this policy will be updated first.
+          Premium payments are processed by Razorpay. We receive only the order and payment IDs,
+          amount and status; card, UPI and bank details stay with Razorpay and are never stored by{" "}
+          {brandName}.
         </p>
         <h2>Changes</h2>
         <p>We will update this page and its date if anything here changes.</p>
