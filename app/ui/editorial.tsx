@@ -294,6 +294,44 @@ export default function Editorial({ user, articles, reload, notify }: Props) {
     }
   }
 
+  /**
+   * One click for a single editor: re-submit the current chapter and evidence for review, then
+   * approve that exact submission. The server still checks that what is published matches what
+   * was submitted, and every gate (evidence, questions, references, confirmation) still applies.
+   */
+  async function approveAndPublish() {
+    if (loadingEvidence || evidenceError) return;
+    setBusy(true);
+    try {
+      const payload = {
+        ...editedArticle(),
+        reviewConfirmed: confirmed,
+        evidence,
+        retrieval,
+        suggestions,
+      };
+      const submitted = await post<Article>("/api/library", { ...payload, status: "review" });
+      // Keep the new version even if publishing fails, so the next attempt is not "out of date".
+      setDraft(submitted);
+      const saved = await post<Article>("/api/library", {
+        ...payload,
+        id: submitted.id,
+        version: submitted.version,
+        status: "published",
+      });
+      setDraft(saved);
+      setConfirmed(false);
+      setHistory([]);
+      await reload();
+      notify("Published.");
+    } catch (failure) {
+      notify(message(failure));
+      await reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function changeArticleStatus(article: Article, action: "delete" | "restore") {
     setBusy(true);
     try {
@@ -1144,7 +1182,7 @@ export default function Editorial({ user, articles, reload, notify }: Props) {
               <button
                 className="primary"
                 disabled={publishBlockers.length > 0 || busy || !user || loadingEvidence}
-                onClick={() => void save("published")}
+                onClick={() => void approveAndPublish()}
               >
                 Approve and publish
               </button>
