@@ -43,10 +43,13 @@ export default function BuyPremium({
   enabled,
   signedIn,
   testMode,
+  active = false,
 }: {
   enabled: boolean;
   signedIn: boolean;
   testMode: boolean;
+  /** Already Premium: buying again extends the end date. */
+  active?: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
@@ -84,7 +87,7 @@ export default function BuyPremium({
           setMessage("Confirming your payment…");
           try {
             await postJson("/api/payments/verify", result);
-            setMessage("Premium is active. Reloading…");
+            setMessage("Payment received. Premium is active. Thank you!");
             router.refresh();
             setBusy(null);
           } catch (error) {
@@ -123,7 +126,13 @@ export default function BuyPremium({
                 disabled={busy !== null}
                 onClick={() => void buy(plan.id)}
               >
-                {busy === plan.id ? "Opening…" : signedIn ? "Buy" : "Sign in to buy"}
+                {busy === plan.id
+                  ? "Opening…"
+                  : !signedIn
+                    ? "Sign in to buy"
+                    : active
+                      ? "Extend"
+                      : "Buy"}
               </button>
             )}
           </div>
@@ -131,7 +140,9 @@ export default function BuyPremium({
       </div>
       {enabled && (
         <p className="muted">
-          One-time payment, no auto-renewal. UPI, cards and netbanking via Razorpay.
+          One-time payment, no auto-renewal
+          {active ? "; buying again adds time to your current pass" : ""}. UPI, cards and netbanking
+          via Razorpay.
           {testMode && <strong> Test mode: no real money is charged.</strong>}
         </p>
       )}

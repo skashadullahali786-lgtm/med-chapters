@@ -46,6 +46,7 @@ export default async function Premium() {
           enabled={paymentsEnabled()}
           signedIn={viewer.kind === "reader"}
           testMode={paymentsTestMode()}
+          active={active}
         />
         {!paymentsEnabled() && (
           <p className="muted">
