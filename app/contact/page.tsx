@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { Mail } from "lucide-react";
 import { brandName } from "@/lib/brand";
-import { contactEmail } from "@/lib/legal";
 import SiteFooter from "@/app/ui/site-footer";
+import ContactActions from "@/app/ui/contact-actions";
 export const metadata = {
   title: `Contact · ${brandName}`,
   description: `Contact ${brandName} for corrections, account help and feedback.`,
@@ -36,9 +35,7 @@ export default function Contact() {
             <strong>Feedback</strong> and topic requests.
           </li>
         </ul>
-        <a className="primary contact-mail" href={"mailto:" + contactEmail}>
-          <Mail size={17} aria-hidden="true" /> {contactEmail}
-        </a>
+        <ContactActions />
         <p className="muted">
           Please do not send patient details or other confidential information.
         </p>

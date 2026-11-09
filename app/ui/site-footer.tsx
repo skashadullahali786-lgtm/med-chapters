@@ -12,7 +12,7 @@ export default function SiteFooter() {
         <Link href="/terms">Terms</Link>
       </nav>
       <p>
-        <a href={"mailto:" + contactEmail}>{contactEmail}</a>
+        <Link href="/contact">{contactEmail}</Link>
       </p>
       <p className="muted">
         © {new Date().getFullYear()} {brandName} · For education, not medical advice · Built by

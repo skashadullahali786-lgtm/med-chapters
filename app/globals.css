@@ -3537,3 +3537,26 @@ details[open] > summary .clinical-case-reveal {
   min-height: 44px;
   overflow-wrap: anywhere;
 }
+.contact-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.contact-actions .primary {
+  grid-column: 1 / -1;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.contact-actions .secondary {
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+}
+.contact-address {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-weight: 600;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
