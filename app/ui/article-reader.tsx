@@ -20,7 +20,6 @@ import { revisionSheetMarkdown } from "@/lib/revision-sheet";
 import type { GatedArticle as Article } from "@/lib/gating";
 import { hasPremium, type Tier } from "@/lib/plans";
 import LockNotice from "./lock-notice";
-import { authorLine } from "@/lib/author";
 import { message, post, statusLabel, type StudyProgress, type StudyUpdate } from "@/lib/client";
 import DiagramViewer from "./diagram-viewer";
 import TopicNavigation, { libraryPath } from "./topic-navigation";
@@ -469,7 +468,7 @@ export default function ArticleReader({
                   article.reviewer + " · "
                 ) : (
                   <>
-                    By <a href="/about">{authorLine}</a> · Reviewed{" "}
+                    <a href="/about">by a doctor</a> ·{" "}
                   </>
                 )}
                 {new Date(article.reviewedAt).toLocaleDateString("en-IN", {

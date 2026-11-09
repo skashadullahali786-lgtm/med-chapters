@@ -1,5 +1,4 @@
 import { brandName, siteUrl } from "@/lib/brand";
-import { author } from "@/lib/author";
 import { notFound } from "next/navigation";
 import { publishedArticle as getArticle } from "@/lib/server-article";
 import { gateArticle } from "@/lib/gating";
@@ -34,8 +33,9 @@ export default async function Topic({ params }: { params: Promise<{ slug: string
     ...(a.reviewedAt
       ? {
           lastReviewed: a.reviewedAt.slice(0, 10),
-          author: { "@type": "Person", name: author.name, honorificSuffix: author.credentials },
-          reviewedBy: { "@type": "Person", name: author.name, jobTitle: author.role },
+          // Names appear only on the About page; chapters credit the site.
+          author: { "@type": "Organization", name: brandName, url: siteUrl + "/about" },
+          reviewedBy: { "@type": "Organization", name: brandName, url: siteUrl + "/about" },
         }
       : {}),
     publisher: { "@type": "Organization", name: brandName, url: siteUrl },
