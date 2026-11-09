@@ -46,6 +46,7 @@ export default function AccountMenu({ viewer }: { viewer: ViewerSummary }) {
           {premium && viewer.premiumUntil
             ? "Premium until " +
               new Date(viewer.premiumUntil).toLocaleDateString("en-IN", {
+                timeZone: "Asia/Kolkata",
                 day: "numeric",
                 month: "short",
                 year: "numeric",

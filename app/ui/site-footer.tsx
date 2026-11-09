@@ -14,8 +14,7 @@ export default function SiteFooter() {
         <Link href="/shipping">Delivery</Link>
       </nav>
       <p className="muted">
-        © {new Date().getFullYear()} {brandName} · For education, not medical advice · Built by
-        Ashad
+        © {new Date().getFullYear()} {brandName} · For education, not medical advice
       </p>
     </footer>
   );

@@ -28,6 +28,7 @@ export default async function Premium() {
           <p className="lock-notice premium">
             Premium is active until{" "}
             {new Date(viewer.premiumUntil).toLocaleDateString("en-IN", {
+              timeZone: "Asia/Kolkata",
               day: "numeric",
               month: "short",
               year: "numeric",

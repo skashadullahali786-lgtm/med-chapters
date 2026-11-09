@@ -20,6 +20,7 @@ import { revisionSheetMarkdown } from "@/lib/revision-sheet";
 import type { GatedArticle as Article } from "@/lib/gating";
 import { hasPremium, type Tier } from "@/lib/plans";
 import LockNotice from "./lock-notice";
+import FlipDeck from "./flip-deck";
 import { message, post, statusLabel, type StudyProgress, type StudyUpdate } from "@/lib/client";
 import DiagramViewer from "./diagram-viewer";
 import TopicNavigation, { libraryPath } from "./topic-navigation";
@@ -472,6 +473,7 @@ export default function ArticleReader({
                   </>
                 )}
                 {new Date(article.reviewedAt).toLocaleDateString("en-IN", {
+                  timeZone: "Asia/Kolkata",
                   day: "numeric",
                   month: "short",
                   year: "numeric",
@@ -639,6 +641,26 @@ export default function ArticleReader({
             {recallAfter < 0 && recall}
             <LockNotice lock={article.lock} part="notes" slug={article.slug} />
             {!article.pearls.length && addFlashcards}
+            {!!article.flashcards?.length && (
+              <section
+                className="chapter-flashcards"
+                id="flashcards"
+                data-section
+                aria-label="Flashcards"
+              >
+                <h2>Flashcards</h2>
+                <p className="muted">Tap a card to flip it. Use ← → to move between cards.</p>
+                <FlipDeck
+                  title={article.title}
+                  cards={article.flashcards.map((card, index) => ({
+                    id: String(index),
+                    front: card.front,
+                    back: card.back,
+                    tag: article.topic || article.subject,
+                  }))}
+                />
+              </section>
+            )}
             <section
               className="practice"
               id="practice"

@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { brandName, brandTagline, siteUrl, webAnalyticsToken } from "@/lib/brand";
+import { brandName, siteUrl, webAnalyticsToken } from "@/lib/brand";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: brandName,
+  title: `${brandName} · Illustrated medical notes and MCQs for NEET-PG`,
   description:
-    brandTagline + " An illustrated medical library with notes, diagrams, and practice questions.",
+    "Doctor-reviewed, illustrated medical notes, flowcharts and exam-style MCQs with explanations for NEET-PG, INI-CET and MBBS exams. Start free.",
   icons: {
     icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
       { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
       { url: "/favicon-48.png", sizes: "48x48", type: "image/png" },
       { url: "/icon-192.png", sizes: "192x192", type: "image/png" },

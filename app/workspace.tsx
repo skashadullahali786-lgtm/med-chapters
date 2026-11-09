@@ -26,6 +26,8 @@ import { useStoredValue, writeStoredValue } from "@/lib/client-state";
 import type { ViewerSummary } from "./viewer";
 import AccountMenu from "./ui/account-menu";
 import SiteFooter from "./ui/site-footer";
+import HomeHero from "./ui/home-hero";
+import type { HomeData } from "@/lib/home";
 import { searchScore, relatedTopics } from "@/lib/search";
 
 type View = "library" | "saved" | "revision" | "admin";
@@ -44,12 +46,15 @@ function isView(value: string | undefined): value is View {
 
 export default function Workspace({
   viewer,
+  home,
   initialArticle,
   initialView,
   initialSubject,
   initialSystem,
 }: {
   viewer: ViewerSummary;
+  /** Landing content for the library page, read on the server. */
+  home?: HomeData;
   initialArticle?: Article;
   /** Search parameters read on the server, so the first render already matches the URL. */
   initialView?: string;
@@ -257,6 +262,9 @@ export default function Workspace({
     availableSubjects.every((item) => openSubjects.includes(item)) &&
     availableTopics.every((key) => openTopics.includes(key));
 
+  const showHome =
+    !!home && view === "library" && !query.trim() && subject === "All subjects" && !system;
+
   return (
     <div className="app">
       <a className="skip-link" href="#main">
@@ -292,6 +300,7 @@ export default function Workspace({
                 {item.title}
               </button>
             ))}
+          <a href="/test">Mock test</a>
         </nav>
         <div className="header-actions">
           <button
@@ -328,12 +337,19 @@ export default function Workspace({
           />
         ) : (
           <>
+            {showHome && <HomeHero home={home!} tier={viewer.tier} />}
             {(view === "library" || view === "saved") && (
               <section
                 className={view === "library" ? "library-index" : undefined}
                 aria-labelledby="library-title"
               >
-                <h1 id="library-title">{view === "saved" ? "Saved" : "Library"}</h1>
+                {showHome ? (
+                  <h2 id="library-title" className="library-heading">
+                    Library
+                  </h2>
+                ) : (
+                  <h1 id="library-title">{view === "saved" ? "Saved" : "Library"}</h1>
+                )}
                 <form
                   className="library-filters"
                   role="search"

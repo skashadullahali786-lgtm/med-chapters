@@ -4,6 +4,7 @@ import { ArrowRight, ChevronRight, Plus } from "lucide-react";
 import type { Article } from "@/lib/content";
 import { message, post, request, type ProgressMap, type StudyUpdate } from "@/lib/client";
 import { Inline } from "./rich-content";
+import FlipDeck, { type DeckCard } from "./flip-deck";
 import { isDue, type Rating } from "@/lib/learning";
 
 type Question = Article["mcqs"][number];
@@ -230,6 +231,8 @@ export default function Revision({
   const [cardDraft, setCardDraft] = useState<CardDraft | null>(null);
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [dueOnly, setDueOnly] = useState(false);
+  /** Cards being studied one at a time, captured when the session starts. */
+  const [deck, setDeck] = useState<DeckCard[] | null>(null);
   const load = useCallback(async () => {
     if (!user) return;
     await request<StudyData>("/api/study")
@@ -424,7 +427,24 @@ export default function Revision({
                   />
                   Due only
                 </label>
-                <button className="primary" onClick={() => setCardDraft(emptyCard())}>
+                {visibleCards.some(matchesSubject) && (
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      setDeck(
+                        visibleCards.filter(matchesSubject).map((card) => ({
+                          id: card.id,
+                          front: card.front,
+                          back: card.back,
+                          tag: articleBySlug.get(card.slug)?.title ?? subjectOf(card),
+                        })),
+                      )
+                    }
+                  >
+                    Study {visibleCards.filter(matchesSubject).length} cards
+                  </button>
+                )}
+                <button className="secondary" onClick={() => setCardDraft(emptyCard())}>
                   <Plus size={16} />
                   New card
                 </button>
@@ -484,7 +504,17 @@ export default function Revision({
                   </div>
                 </form>
               )}
-              {loading ? (
+              {deck ? (
+                <FlipDeck
+                  cards={deck}
+                  title={selectedSubject || "Flashcards"}
+                  busy={!!busy}
+                  onRate={(card, rating) =>
+                    cardAction(card.id, { action: "rate", id: card.id, rating })
+                  }
+                  onExit={() => setDeck(null)}
+                />
+              ) : loading ? (
                 <p className="empty">Loading…</p>
               ) : (
                 <SubjectGroups

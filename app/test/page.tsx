@@ -1,0 +1,152 @@
+import { Crown, Lock, Timer } from "lucide-react";
+import { brandName } from "@/lib/brand";
+import { publishedLibrary } from "@/lib/server-article";
+import { redirect } from "next/navigation";
+import { buildTest, newSeed, freeTestSize, secondsPerQuestion, testSizes } from "@/lib/mock-test";
+import { hasPremium } from "@/lib/plans";
+import { getViewer, summarize } from "@/app/viewer";
+import SiteHeader from "@/app/ui/site-header";
+import SiteFooter from "@/app/ui/site-footer";
+import MockTest from "@/app/ui/mock-test";
+export const dynamic = "force-dynamic";
+export const metadata = {
+  title: `Mock test · ${brandName}`,
+  description:
+    "Timed, exam-style mock tests built from every Med Chapters chapter, with answers and explanations.",
+  alternates: { canonical: "/test" },
+};
+
+type SearchParams = Record<string, string | string[] | undefined>;
+const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+
+export default async function TestPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const params = await searchParams;
+  const seed = Number(first(params.seed));
+  // Each test has its own seed in the URL, so the page renders the same questions every time.
+  if (!Number.isSafeInteger(seed) || seed < 1) {
+    const query = new URLSearchParams();
+    for (const key of ["subject", "count"]) {
+      const value = first(params[key]);
+      if (value) query.set(key, value);
+    }
+    query.set("seed", String(newSeed()));
+    redirect("/test?" + query.toString());
+  }
+  const viewer = await getViewer();
+  const summary = summarize(viewer);
+  const library = await publishedLibrary();
+  const subjects = [...new Set(library.map((article) => article.subject))];
+  const subject = subjects.find((item) => item === first(params.subject));
+  const premium = hasPremium(viewer.tier);
+  const total = library.reduce((sum, article) => sum + article.mcqs.length, 0);
+  const questions = buildTest(library, viewer.tier, {
+    subject,
+    count: Number(first(params.count)),
+    seed,
+  });
+
+  return (
+    <div className="app">
+      <SiteHeader viewer={summary} current="test" />
+      <main className="content test-page" id="main">
+        <header className="test-intro">
+          <p className="eyebrow">
+            <Timer size={15} aria-hidden="true" /> Exam mode
+          </p>
+          <h1>Mock test</h1>
+          <p className="muted">
+            Random questions from across the library, {secondsPerQuestion} seconds each. Answers and
+            explanations appear when you submit, like the real exam.
+          </p>
+        </header>
+
+        {premium ? (
+          <form className="test-setup" method="get" action="/test">
+            <label>
+              Subject
+              <select name="subject" defaultValue={subject ?? ""}>
+                <option value="">All subjects</option>
+                {subjects.map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Questions
+              <select
+                name="count"
+                defaultValue={String(
+                  testSizes.find((size) => size === Number(first(params.count))) ?? 20,
+                )}
+              >
+                {testSizes.map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="secondary" type="submit">
+              New test
+            </button>
+            <span className="muted">{total} questions in the bank</span>
+          </form>
+        ) : viewer.kind !== "visitor" ? (
+          <aside className="lock-notice premium">
+            <Crown size={20} aria-hidden="true" />
+            <div>
+              <strong>Free sampler: {freeTestSize} questions</strong>
+              <p>
+                Premium builds full tests of up to 50 questions from all {total} questions in the
+                bank, by subject, with a timer and full explanations.
+              </p>
+              <a className="primary" href="/premium">
+                See Premium · from ₹49
+              </a>
+            </div>
+          </aside>
+        ) : null}
+
+        {viewer.kind === "visitor" ? (
+          <div className="lock-teaser practice">
+            <div className="lock-teaser-glimpse" aria-hidden="true" inert>
+              {[0, 1].map((index) => (
+                <div className="lock-teaser-question" key={index}>
+                  <p>Question {index + 1} of 20 · 00:59</p>
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              ))}
+            </div>
+            <aside className="lock-notice" aria-label="Locked content">
+              <Lock size={20} aria-hidden="true" />
+              <div>
+                <strong>Sign in free to take a mock test</strong>
+                <p>
+                  Free accounts get a {freeTestSize}-question sampler. Premium unlocks full tests
+                  from all {total} questions.
+                </p>
+                <a className="primary" href="/signin?return_to=%2Ftest">
+                  Sign in free — 10 seconds
+                </a>
+              </div>
+            </aside>
+          </div>
+        ) : questions.length ? (
+          <MockTest
+            key={seed}
+            questions={questions}
+            premium={premium}
+            candidate={summary.name || "Candidate"}
+            seconds={questions.length * secondsPerQuestion}
+          />
+        ) : (
+          <p className="empty">No questions yet for this subject.</p>
+        )}
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}

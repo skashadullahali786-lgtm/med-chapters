@@ -8,7 +8,20 @@ export type ChapterLock = {
   mcqs: number;
   cases: number;
   flashcards: number;
+  /** A deliberate teaser: hidden section titles, a short excerpt, and locked question stems. */
+  preview?: { headings: string[]; excerpt: string; questions: string[] };
 };
+
+const plainText = (line: string) =>
+  line
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[\^?\d+\]|<sup>.*?<\/sup>/g, "")
+    .replace(/^\s*(?:[-*+>]|\d+\.|\|)\s*/, "")
+    .replace(/[*_`|#]/g, "")
+    .trim();
+const clip = (text: string, length: number) =>
+  text.length <= length ? text : text.slice(0, length).replace(/\s+\S*$/, "") + "…";
 
 export type GatedArticle = Article & { lock?: ChapterLock };
 
@@ -34,6 +47,8 @@ export function gateArticle(original: Article, tier: Tier): GatedArticle {
   let fence: string | null = null;
   let skippingCase = false;
   let skippingSection = false;
+  const hiddenHeadings: string[] = [];
+  let excerpt = "";
 
   for (const line of article.body.split("\n")) {
     if (fence) {
@@ -50,7 +65,13 @@ export function gateArticle(original: Article, tier: Tier): GatedArticle {
     if (/^##\s/.test(line)) {
       sections++;
       skippingSection = sections > limit.sections;
-      if (skippingSection) hiddenSections++;
+      if (skippingSection) {
+        hiddenSections++;
+        hiddenHeadings.push(plainText(line.replace(/^##\s+/, "")));
+      }
+    } else if (skippingSection && excerpt.length < 260 && !/^```/.test(line)) {
+      const text = plainText(line);
+      if (text && !/^#/.test(line)) excerpt += (excerpt ? " " : "") + text;
     }
     const opening = fenceStart.exec(line);
     if (opening) {
@@ -75,6 +96,13 @@ export function gateArticle(original: Article, tier: Tier): GatedArticle {
     mcqs: article.mcqs.length - mcqs.length,
     cases: hiddenCases,
     flashcards: (article.flashcards?.length ?? 0) - (flashcards?.length ?? 0),
+    preview: {
+      headings: hiddenHeadings.filter(Boolean).slice(0, 8),
+      excerpt: clip(excerpt, 240),
+      questions: article.mcqs
+        .slice(mcqs.length, mcqs.length + 2)
+        .map((q) => clip(plainText(q.question), 110)),
+    },
   };
   const gated: GatedArticle = {
     ...article,

@@ -23,6 +23,7 @@ export const premiumPlans = [
 export const premiumFeatures = [
   "Every practice question with explanations",
   "All clinical cases",
+  "Timed mock tests across every chapter (up to 50 questions)",
   "Download chapters for offline reading",
   "Quick-revision sheets and unlimited flashcards",
   "Early access to new chapters",

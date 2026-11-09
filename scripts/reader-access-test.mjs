@@ -5,12 +5,13 @@ import { registerHooks } from "node:module";
 registerHooks({
   resolve(specifier, context, nextResolve) {
     const internal =
-      /^\.\/(content|plans)$/.test(specifier) && context.parentURL?.includes("/lib/");
+      /^\.\/(content|plans|gating)$/.test(specifier) && context.parentURL?.includes("/lib/");
     return nextResolve(internal ? specifier + ".ts" : specifier, context);
   },
 });
 
 const { gateArticle, mediaIds } = await import("../lib/gating.ts");
+const { buildTest } = await import("../lib/mock-test.ts");
 const { signSession, verifySession, safeReturnPath, usableSecret } =
   await import("../lib/reader-session.ts");
 
@@ -64,7 +65,13 @@ assert.match(visitor.body, /## Two/);
 assert.doesNotMatch(visitor.body, /## Three|## Four|Last section|First case|Second case/);
 assert.equal(visitor.mcqs.length, 0);
 assert.deepEqual(visitor.flashcards, []);
-assert.deepEqual(visitor.lock, { tier: "visitor", sections: 2, mcqs: 5, cases: 2, flashcards: 1 });
+const { preview, ...counts } = visitor.lock;
+assert.deepEqual(counts, { tier: "visitor", sections: 2, mcqs: 5, cases: 2, flashcards: 1 });
+// The teaser carries titles, a short excerpt and question stems only; never answers or images.
+assert.deepEqual(preview.headings, ["Three", "Four"]);
+assert.equal(preview.excerpt, "Last section text.");
+assert.deepEqual(preview.questions, ["Question number 1", "Question number 2"]);
+assert.doesNotMatch(JSON.stringify(preview), /aaaaaaaa|right|explanations/);
 assert.deepEqual(mediaIds(visitor.body), ["0f6b6c1e-7f1d-4f43-9a55-3d6d8c1b2a10"]);
 
 // 2. Free: every section, one case, two questions.
@@ -89,6 +96,18 @@ assert.equal(gateArticle(reviewed, "premium").body, article.body);
 for (const tier of ["visitor", "free"])
   assert.equal(gateArticle(reviewed, tier).reviewer, undefined);
 assert.equal(gateArticle(article, "free").title, article.title);
+
+// 3b. Mock tests: visitors get none, free only the questions their plan shows, premium all.
+assert.deepEqual(buildTest([article], "visitor", {}), []);
+const freeTest = buildTest([article, { ...article, slug: "b" }], "free", {});
+assert.equal(freeTest.length, 4);
+assert.ok(freeTest.every((q) => /number [12]$/.test(q.question)));
+assert.equal(buildTest([article], "premium", { count: 10 }).length, 5);
+assert.deepEqual(
+  buildTest([article], "premium", { seed: 42 }),
+  buildTest([article], "premium", { seed: 42 }),
+);
+assert.equal(buildTest([article], "premium", { subject: "Medicine" }).length, 0);
 
 // 4. Sessions: signed, expiring, tamper-proof.
 const secret = "x".repeat(40);
