@@ -3632,3 +3632,30 @@ details[open] > summary .clinical-case-reveal {
   margin: 8px 0 4px;
   display: block;
 }
+.evidence-done {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  margin: 6px 0;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--green);
+  border-radius: 8px;
+  background: var(--soft);
+  font-size: 0.9rem;
+}
+.evidence-done > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.evidence-done .button-row {
+  flex: none;
+  margin: 0;
+}
+.blocker-hint {
+  display: block;
+  color: var(--ink);
+  opacity: 0.75;
+  font-size: 0.86rem;
+}

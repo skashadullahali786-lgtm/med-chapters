@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { planStatus, topicPlan } from "@/lib/topic-plan";
+import { fixHint } from "@/lib/publish-hints";
 import { Plus } from "lucide-react";
 import { revisionNoteFormat } from "@/lib/note-format";
 import {
@@ -627,7 +628,7 @@ export default function Editorial({ user, articles, reload, notify }: Props) {
   const pendingSuggestions = suggestions.filter((entry) => entry.decision === "Pending").length;
   const publishBlockers = [
     ...(evidenceError ? ["Evidence could not be loaded. Reload the page and try again."] : []),
-    ...qualityIssues.map((issue) => "Fix: " + issue),
+    ...qualityIssues,
     ...(unverified
       ? [
           `Mark ${unverified} evidence claim${unverified === 1 ? "" : "s"} as Verified (add the source and page/section) in the Evidence checklist above, or remove the claim from the chapter.`,
@@ -1123,7 +1124,10 @@ export default function Editorial({ user, articles, reload, notify }: Props) {
               )}
               <ul>
                 {publishBlockers.map((reason) => (
-                  <li key={reason}>{reason}</li>
+                  <li key={reason}>
+                    {reason}
+                    {fixHint(reason) && <span className="blocker-hint">{fixHint(reason)}</span>}
+                  </li>
                 ))}
               </ul>
             </div>

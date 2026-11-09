@@ -494,3 +494,33 @@ export function citedEvidence(article: Article, claim: string) {
     .slice(0, 500);
   return { source, locator, cited: numbers };
 }
+
+/**
+ * Rows that can go: exact duplicates (the verified copy is kept) and unverified rows that no
+ * longer cover any flagged claim, e.g. after the chapter was edited. Returns the cleaned list.
+ */
+export function tidyEvidence(article: Article, evidence: ArticleEvidence) {
+  const flagged = new Set(
+    priorityClinicalClaims(article).flatMap((claim) => {
+      const section = sectionOf(article.body).get(claim);
+      const part = partClaims(article).find((item) => item.claim === claim)?.section;
+      return [
+        normalizedClaim(claim),
+        ...[section, part].filter(Boolean).map((name) => normalizedClaim(sectionClaim(name!))),
+      ];
+    }),
+  );
+  const ordered = [...evidence].sort(
+    (a, b) => Number(b.status === "Verified") - Number(a.status === "Verified"),
+  );
+  const seen = new Set<string>();
+  const kept = new Set<ArticleEvidence[number]>();
+  for (const entry of ordered) {
+    const key = normalizedClaim(entry.claim);
+    if (!key || seen.has(key)) continue;
+    if (entry.status !== "Verified" && !flagged.has(key)) continue;
+    seen.add(key);
+    kept.add(entry);
+  }
+  return evidence.filter((entry) => kept.has(entry));
+}

@@ -12,7 +12,7 @@ registerHooks({
   },
 });
 
-const { clinicalEvidenceIssues, suggestedEvidenceRows, sectionClaim, citedEvidence } =
+const { clinicalEvidenceIssues, suggestedEvidenceRows, sectionClaim, citedEvidence, tidyEvidence } =
   await import("../lib/article-import.ts");
 
 const article = {
@@ -163,5 +163,23 @@ assert.deepEqual(citedEvidence(cited, "Section: 2. Management"), {
 });
 assert.deepEqual(citedEvidence(cited, "Section: Missing").source, "");
 assert.equal(citedEvidence(cited, "Give 10 mg/kg. [2]").source, "NICE CG98 (2023 update)");
+
+// 9. Tidy: drop duplicates (keeping the verified copy) and unverified rows nothing needs.
+const pending = (claim) => ({ claim, source: "", locator: "", status: "Needs review" });
+const tidy = tidyEvidence(article, [
+  pending("Section: Management"),
+  verified("Section: Management"),
+  pending("Section: No longer exists"),
+  verified("Section: Old but verified"),
+  pending("Section: Overview"),
+]);
+assert.deepEqual(
+  tidy.map((entry) => [entry.claim, entry.status]),
+  [
+    ["Section: Management", "Verified"],
+    ["Section: Old but verified", "Verified"],
+    ["Section: Overview", "Needs review"],
+  ],
+);
 
 console.log("Evidence gate tests passed.");

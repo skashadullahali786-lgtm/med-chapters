@@ -9,6 +9,7 @@ import {
   citedEvidence,
   clinicalEvidenceIssues,
   suggestedEvidenceRows,
+  tidyEvidence,
 } from "@/lib/article-import";
 
 type Props = {
@@ -34,6 +35,9 @@ export default function ContentEnhancement({
 }: Props) {
   const [dismissed, setDismissed] = useState<string[]>([]);
   const suggestedRows = suggestedEvidenceRows(article, evidence);
+  const tidied = tidyEvidence(article, evidence);
+  const removable = evidence.length - tidied.length;
+  const [editing, setEditing] = useState<number[]>([]);
   const emptyRows = evidence.filter(
     (entry) =>
       entry.status !== "Verified" &&
@@ -228,6 +232,11 @@ export default function ContentEnhancement({
             Fill {emptyRows} empty row{emptyRows === 1 ? "" : "s"} from the chapter&apos;s citations
           </button>
         )}
+        {removable > 0 && (
+          <button className="secondary" onClick={() => onEvidenceChange(tidied)}>
+            Remove {removable} duplicate or unneeded row{removable === 1 ? "" : "s"}
+          </button>
+        )}
         <datalist id="evidence-sources">
           {article.references.map((reference, index) => (
             <option key={index} value={reference.title} />
@@ -239,6 +248,32 @@ export default function ContentEnhancement({
               evidence.map((item, position) =>
                 position === index ? { ...item, ...change } : item,
               ),
+            );
+          if (entry.status === "Verified" && !editing.includes(index))
+            return (
+              <div key={index} className="evidence-done">
+                <span>
+                  ✓ <strong>{entry.claim.replace(/^Section:\s*/, "")}</strong>
+                  <span className="muted">
+                    {" "}
+                    · {entry.source.slice(0, 80)}
+                    {entry.source.length > 80 ? "…" : ""} · {entry.locator.slice(0, 40)}
+                  </span>
+                </span>
+                <span className="button-row">
+                  <button className="text-button" onClick={() => setEditing([...editing, index])}>
+                    Edit
+                  </button>
+                  <button
+                    className="text-button"
+                    onClick={() =>
+                      onEvidenceChange(evidence.filter((_, position) => position !== index))
+                    }
+                  >
+                    Remove
+                  </button>
+                </span>
+              </div>
             );
           return (
             <fieldset key={index} className="structured-fields">
@@ -308,7 +343,10 @@ export default function ContentEnhancement({
                       ? "Add the source and page or section first"
                       : undefined
                   }
-                  onClick={() => update({ status: "Verified" })}
+                  onClick={() => {
+                    update({ status: "Verified" });
+                    setEditing(editing.filter((item) => item !== index));
+                  }}
                 >
                   {entry.status === "Verified" ? "Verified ✓" : "Verify"}
                 </button>
