@@ -18,7 +18,10 @@ const fenceStart = /^```(flow|tree|diagram|case)\b/;
  * Removes what the tier may not see, on the server, so hidden content never reaches the browser.
  * Sections are level-2 headings outside fenced blocks; text before the first one is always shown.
  */
-export function gateArticle(article: Article, tier: Tier): GatedArticle {
+export function gateArticle(original: Article, tier: Tier): GatedArticle {
+  // Reviewer identities (editor emails) are private: only editors receive them.
+  const article =
+    tier === "editor" ? original : { ...original, reviewer: undefined, assignedReviewer: "" };
   const limit = tierLimits[tier];
   if (limit.sections === Infinity && limit.mcqs === Infinity && limit.cases === Infinity)
     return article;

@@ -21,7 +21,8 @@ export default function NoteImage({
         className="note-image-open"
         aria-label={"Enlarge " + caption}
         onClick={() => {
-          setZoom(1);
+          // On phones a wide figure starts enlarged; scroll sideways or zoom out to see it whole.
+          setZoom(window.innerWidth < 700 ? 2 : 1);
           dialog.current?.showModal();
         }}
       >
@@ -41,7 +42,9 @@ export default function NoteImage({
         }}
       >
         <div className="diagram-dialog-header">
-          <h2 id={title}>{caption}</h2>
+          <h2 id={title} className="note-image-title">
+            {caption.length > 60 ? caption.slice(0, 57).trimEnd() + "…" : caption}
+          </h2>
           <div className="button-row">
             <button
               className="icon-button"
@@ -71,6 +74,7 @@ export default function NoteImage({
         <div className="note-image-canvas">
           <img src={source} alt={caption} style={{ width: `${zoom * 100}%` }} />
         </div>
+        {caption.length > 60 && <p className="note-image-caption">{caption}</p>}
       </dialog>
     </figure>
   );

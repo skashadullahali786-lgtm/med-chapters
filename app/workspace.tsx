@@ -69,6 +69,7 @@ export default function Workspace({
   const readingPosition = useReadingPosition();
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState<string[] | null>(null);
+  const [showEmpty, setShowEmpty] = useState(false);
   const [expandedTopics, setExpandedTopics] = useState<string[] | null>(null);
   const [subject, setSubject] = useState(startSubject ?? "All subjects");
   const [system, setSystem] = useState(startSubject ? initialSystem || "" : "");
@@ -417,102 +418,115 @@ export default function Workspace({
                       )}
                     </div>
                     <div className="subject-rows">
-                      {directorySubjects.map((item) => {
-                        const topics = topicsBySubject.get(item) ?? [];
-                        const open = openSubjects.includes(item);
-                        const panelId = "subject-topics-" + subjects.indexOf(item);
-                        const groups = new Map<string, Article[]>();
-                        if (open)
-                          for (const article of topics) {
-                            const group = groups.get(article.system);
-                            if (group) group.push(article);
-                            else groups.set(article.system, [article]);
-                          }
-                        return (
-                          <section className="subject-row" key={item}>
-                            <h3>
-                              {topics.length ? (
-                                <button
-                                  className="subject-row-label"
-                                  aria-expanded={open}
-                                  aria-controls={panelId}
-                                  onClick={() =>
-                                    setExpanded(
-                                      open
-                                        ? openSubjects.filter((name) => name !== item)
-                                        : [...openSubjects, item],
-                                    )
-                                  }
-                                >
-                                  <span>{item}</span>
-                                  <span
-                                    className="subject-count"
-                                    aria-label={topics.length + " topics"}
+                      {directorySubjects
+                        .filter((item) => showEmpty || topicsBySubject.has(item))
+                        .map((item) => {
+                          const topics = topicsBySubject.get(item) ?? [];
+                          const open = openSubjects.includes(item);
+                          const panelId = "subject-topics-" + subjects.indexOf(item);
+                          const groups = new Map<string, Article[]>();
+                          if (open)
+                            for (const article of topics) {
+                              const group = groups.get(article.system);
+                              if (group) group.push(article);
+                              else groups.set(article.system, [article]);
+                            }
+                          return (
+                            <section className="subject-row" key={item}>
+                              <h3>
+                                {topics.length ? (
+                                  <button
+                                    className="subject-row-label"
+                                    aria-expanded={open}
+                                    aria-controls={panelId}
+                                    onClick={() =>
+                                      setExpanded(
+                                        open
+                                          ? openSubjects.filter((name) => name !== item)
+                                          : [...openSubjects, item],
+                                      )
+                                    }
                                   >
-                                    {topics.length}
+                                    <span>{item}</span>
+                                    <span
+                                      className="subject-count"
+                                      aria-label={topics.length + " topics"}
+                                    >
+                                      {topics.length}
+                                    </span>
+                                    <ChevronDown size={16} aria-hidden="true" />
+                                  </button>
+                                ) : (
+                                  <span className="subject-row-label subject-row-empty">
+                                    <span>{item}</span>
+                                    <span className="subject-count" aria-label="0 topics">
+                                      0
+                                    </span>
                                   </span>
-                                  <ChevronDown size={16} aria-hidden="true" />
-                                </button>
-                              ) : (
-                                <span className="subject-row-label subject-row-empty">
-                                  <span>{item}</span>
-                                  <span className="subject-count" aria-label="0 topics">
-                                    0
-                                  </span>
-                                </span>
-                              )}
-                            </h3>
-                            {topics.length > 0 && (
-                              <div id={panelId} className="subject-topics" hidden={!open}>
-                                {[...groups].map(([group, articles], groupIndex) => {
-                                  const key = topicKey(item, group);
-                                  const topicOpen = openTopics.includes(key);
-                                  const topicPanelId = panelId + "-group-" + groupIndex;
-                                  return (
-                                    <div className="subject-system" key={group}>
-                                      <h4>
-                                        <button
-                                          className="subject-topic-label"
-                                          aria-expanded={topicOpen}
-                                          aria-controls={topicPanelId}
-                                          onClick={() =>
-                                            setExpandedTopics(
-                                              topicOpen
-                                                ? openTopics.filter((value) => value !== key)
-                                                : [...openTopics, key],
-                                            )
-                                          }
-                                        >
-                                          <span>{group || "Topics"}</span>
-                                          <span
-                                            className="subject-count"
-                                            aria-label={articles.length + " articles"}
+                                )}
+                              </h3>
+                              {topics.length > 0 && (
+                                <div id={panelId} className="subject-topics" hidden={!open}>
+                                  {[...groups].map(([group, articles], groupIndex) => {
+                                    const key = topicKey(item, group);
+                                    const topicOpen = openTopics.includes(key);
+                                    const topicPanelId = panelId + "-group-" + groupIndex;
+                                    return (
+                                      <div className="subject-system" key={group}>
+                                        <h4>
+                                          <button
+                                            className="subject-topic-label"
+                                            aria-expanded={topicOpen}
+                                            aria-controls={topicPanelId}
+                                            onClick={() =>
+                                              setExpandedTopics(
+                                                topicOpen
+                                                  ? openTopics.filter((value) => value !== key)
+                                                  : [...openTopics, key],
+                                              )
+                                            }
                                           >
-                                            {articles.length}
-                                          </span>
-                                          <ChevronDown size={14} aria-hidden="true" />
-                                        </button>
-                                      </h4>
-                                      <ul id={topicPanelId} hidden={!topicOpen}>
-                                        {articles.map((article) => (
-                                          <li key={article.slug}>
-                                            <a href={"/topic/" + article.slug}>{article.title}</a>
-                                            {article.status === "sample" && (
-                                              <span className="badge unreviewed">
-                                                {statusLabel(article)}
-                                              </span>
-                                            )}
-                                          </li>
-                                        ))}
-                                      </ul>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </section>
-                        );
-                      })}
+                                            <span>{group || "Topics"}</span>
+                                            <span
+                                              className="subject-count"
+                                              aria-label={articles.length + " articles"}
+                                            >
+                                              {articles.length}
+                                            </span>
+                                            <ChevronDown size={14} aria-hidden="true" />
+                                          </button>
+                                        </h4>
+                                        <ul id={topicPanelId} hidden={!topicOpen}>
+                                          {articles.map((article) => (
+                                            <li key={article.slug}>
+                                              <a href={"/topic/" + article.slug}>{article.title}</a>
+                                              {article.status === "sample" && (
+                                                <span className="badge unreviewed">
+                                                  {statusLabel(article)}
+                                                </span>
+                                              )}
+                                            </li>
+                                          ))}
+                                        </ul>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </section>
+                          );
+                        })}
+                      {!showEmpty &&
+                        directorySubjects.some((item) => !topicsBySubject.has(item)) && (
+                          <button
+                            className="text-button more-subjects"
+                            onClick={() => setShowEmpty(true)}
+                          >
+                            Show{" "}
+                            {directorySubjects.filter((item) => !topicsBySubject.has(item)).length}{" "}
+                            more subjects (chapters coming soon)
+                          </button>
+                        )}
                     </div>
                     {!loading &&
                       filtered.length === 0 &&

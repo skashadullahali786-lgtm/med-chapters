@@ -80,9 +80,14 @@ assert.equal(free.lock.cases, 1);
 assert.equal(free.lock.sections, 0);
 assert.ok(mediaIds(free.body).includes("aaaaaaaa-7f1d-4f43-9a55-3d6d8c1b2a10"));
 
-// 3. Premium and editors: unchanged.
-assert.equal(gateArticle(article, "premium"), article);
-assert.equal(gateArticle(article, "editor"), article);
+// 3. Premium sees everything; only editors see who reviewed it.
+const reviewed = { ...article, reviewer: "editor@example.com", assignedReviewer: "Dr X" };
+assert.equal(gateArticle(reviewed, "editor"), reviewed);
+assert.equal(gateArticle(reviewed, "premium").reviewer, undefined);
+assert.equal(gateArticle(reviewed, "premium").assignedReviewer, "");
+assert.equal(gateArticle(reviewed, "premium").body, article.body);
+for (const tier of ["visitor", "free"])
+  assert.equal(gateArticle(reviewed, tier).reviewer, undefined);
 assert.equal(gateArticle(article, "free").title, article.title);
 
 // 4. Sessions: signed, expiring, tamper-proof.

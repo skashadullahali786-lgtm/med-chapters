@@ -464,7 +464,12 @@ export default function ArticleReader({
             </span>
             {article.reviewedAt && (
               <span>
-                {article.reviewer} · {new Date(article.reviewedAt).toLocaleDateString()}
+                {article.reviewer ? article.reviewer + " · " : ""}
+                {new Date(article.reviewedAt).toLocaleDateString("en-IN", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })}
               </span>
             )}
           </div>
@@ -475,7 +480,8 @@ export default function ArticleReader({
           <p className="article-summary">{article.summary}</p>
           <p className="topic-glance">
             <span>
-              {sectionCount} {sectionCount === 1 ? "section" : "sections"}
+              {sectionCount + (article.lock?.sections ?? 0)}{" "}
+              {sectionCount + (article.lock?.sections ?? 0) === 1 ? "section" : "sections"}
             </span>
             <span>{readingMinutes} min read</span>
             {article.mcqs.length > 0 && (
