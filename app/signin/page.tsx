@@ -1,3 +1,4 @@
+import SiteFooter from "@/app/ui/site-footer";
 import Link from "next/link";
 import { env } from "cloudflare:workers";
 import { redirect } from "next/navigation";
@@ -96,6 +97,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<S
           <a href={"/editor?return_to=" + encodeURIComponent("/?view=admin")}>Editor sign-in</a>
         </p>
       </section>
+      <SiteFooter />
     </main>
   );
 }

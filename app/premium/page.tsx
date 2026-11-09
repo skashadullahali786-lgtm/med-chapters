@@ -1,3 +1,4 @@
+import SiteFooter from "@/app/ui/site-footer";
 import Link from "next/link";
 import { Check, Crown } from "lucide-react";
 import { brandName } from "@/lib/brand";
@@ -65,6 +66,7 @@ export default async function Premium() {
           <Link href="/">Back to the library</Link>
         </p>
       </section>
+      <SiteFooter />
     </main>
   );
 }

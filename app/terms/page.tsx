@@ -1,3 +1,4 @@
+import SiteFooter from "@/app/ui/site-footer";
 import Link from "next/link";
 import { brandName } from "@/lib/brand";
 import { contactEmail, legalUpdated } from "@/lib/legal";
@@ -46,6 +47,7 @@ export default function Terms() {
           <Link href="/privacy">Privacy policy</Link> · <Link href="/">Back to the library</Link>
         </p>
       </article>
+      <SiteFooter />
     </main>
   );
 }

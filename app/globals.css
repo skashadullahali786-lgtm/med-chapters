@@ -3505,3 +3505,35 @@ details[open] > summary .clinical-case-reveal {
   display: grid;
   gap: 6px;
 }
+.site-footer {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 48px;
+  padding: 28px 16px 36px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  font-size: 0.9rem;
+}
+.site-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 20px;
+}
+.site-footer a {
+  color: var(--ink);
+}
+.site-footer p {
+  margin: 0;
+}
+.site-footer .muted {
+  font-size: 0.8rem;
+}
+.contact-mail {
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}

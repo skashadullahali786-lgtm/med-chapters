@@ -25,6 +25,7 @@ import { useReadingPosition } from "@/lib/reading-position";
 import { useStoredValue, writeStoredValue } from "@/lib/client-state";
 import type { ViewerSummary } from "./viewer";
 import AccountMenu from "./ui/account-menu";
+import SiteFooter from "./ui/site-footer";
 import { searchScore, relatedTopics } from "@/lib/search";
 
 type View = "library" | "saved" | "revision" | "admin";
@@ -588,6 +589,7 @@ export default function Workspace({
           </>
         )}
       </main>
+      <SiteFooter />
       {notice && (
         <div className="toast" role="status">
           <span>{notice}</span>

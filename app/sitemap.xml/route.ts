@@ -11,6 +11,7 @@ export async function GET() {
       lastmod: article.reviewedAt ?? article.updatedAt,
     })),
     { path: "/premium", lastmod: undefined },
+    { path: "/contact", lastmod: undefined },
     { path: "/privacy", lastmod: undefined },
     { path: "/terms", lastmod: undefined },
   ];
