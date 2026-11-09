@@ -32,11 +32,24 @@ export async function POST(req: Request) {
       notes: { reader: readerId, plan: plan.id },
     }),
   }).catch(() => null);
-  if (!response?.ok)
+  if (!response)
+    return Response.json({ error: "Could not reach Razorpay. Please try again." }, { status: 502 });
+  if (!response.ok) {
+    // Razorpay's own reason (never contains secrets), e.g. "Authentication failed".
+    const detail = (await response.json().catch(() => ({}))) as {
+      error?: { code?: string; description?: string };
+    };
+    console.error("Razorpay order failed", response.status, detail.error);
     return Response.json(
-      { error: "Could not start the payment. Please try again." },
+      {
+        error:
+          "Could not start the payment (Razorpay: " +
+          (detail.error?.description || "HTTP " + response.status) +
+          ").",
+      },
       { status: 502 },
     );
+  }
   const order = (await response.json()) as { id: string; amount: number; currency: string };
   if (order.amount !== amount)
     return Response.json({ error: "Payment amount mismatch." }, { status: 502 });
