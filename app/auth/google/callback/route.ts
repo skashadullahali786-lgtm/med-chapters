@@ -13,8 +13,13 @@ type GoogleClaims = {
   name?: string;
 };
 
-function failed(origin: string) {
-  return Response.redirect(new URL("/?signin=failed", origin).toString(), 303);
+/** Sends the reader back to the sign-in page with a short, non-secret reason code. */
+function failed(origin: string, why: string, detail?: unknown) {
+  console.error("Google sign-in failed:", why, detail ?? "");
+  const target = new URL("/signin", origin);
+  target.searchParams.set("signin", "failed");
+  target.searchParams.set("why", why.slice(0, 40));
+  return Response.redirect(target.toString(), 303);
 }
 
 /** Google redirects here. The id_token comes straight from Google's token endpoint over TLS. */
@@ -24,16 +29,12 @@ export async function GET(req: Request) {
   const saved = (await cookies()).get(stateCookie)?.value ?? "";
   const [state, verifier, encodedReturn] = saved.split(".");
   const code = url.searchParams.get("code");
-  if (
-    !secret ||
-    !env.GOOGLE_CLIENT_ID ||
-    !env.GOOGLE_CLIENT_SECRET ||
-    !code ||
-    !state ||
-    !verifier ||
-    url.searchParams.get("state") !== state
-  )
-    return failed(url.origin);
+  if (url.searchParams.get("error"))
+    return failed(url.origin, "google-" + url.searchParams.get("error"));
+  if (!secret || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET)
+    return failed(url.origin, "not-configured");
+  if (!code || !state || !verifier || url.searchParams.get("state") !== state)
+    return failed(url.origin, "state");
   try {
     const response = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
@@ -47,10 +48,13 @@ export async function GET(req: Request) {
         code_verifier: verifier,
       }),
     });
-    if (!response.ok) return failed(url.origin);
+    if (!response.ok) {
+      const body = (await response.json().catch(() => ({}))) as { error?: string };
+      return failed(url.origin, "token-" + (body.error ?? response.status), body);
+    }
     const token = (await response.json()) as { id_token?: string };
     const payload = token.id_token?.split(".")[1];
-    if (!payload) return failed(url.origin);
+    if (!payload) return failed(url.origin, "no-id-token");
     const claims = JSON.parse(
       atob(
         payload
@@ -68,8 +72,13 @@ export async function GET(req: Request) {
       !claims.email ||
       claims.email.length > 254
     )
-      return failed(url.origin);
-    const readerId = await upsertReader(claims.email, claims.name ?? "", "google");
+      return failed(url.origin, "claims", { iss: claims.iss, verified: claims.email_verified });
+    let readerId: string;
+    try {
+      readerId = await upsertReader(claims.email, claims.name ?? "", "google");
+    } catch (error) {
+      return failed(url.origin, "account", String(error));
+    }
     return signedInRedirect(
       secret,
       readerId,
@@ -77,7 +86,7 @@ export async function GET(req: Request) {
       safeReturnPath(decodeURIComponent(encodedReturn ?? "")),
       [cookieHeader(stateCookie, "", { maxAge: 0, secure: url.protocol === "https:" })],
     );
-  } catch {
-    return failed(url.origin);
+  } catch (error) {
+    return failed(url.origin, "exception", String(error));
   }
 }

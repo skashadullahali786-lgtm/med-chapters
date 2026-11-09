@@ -37,6 +37,9 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<S
             {problem === "unavailable"
               ? "Sign-in is not available yet. Please try again later."
               : "Sign-in did not complete. Please try again."}
+            {first(params.why) && (
+              <span className="muted"> (code: {String(first(params.why)).slice(0, 40)})</span>
+            )}
           </p>
         )}
         {google && (

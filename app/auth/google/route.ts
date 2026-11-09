@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const returnTo = safeReturnPath(url.searchParams.get("return_to"));
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !sessionSecret())
-    return Response.redirect(new URL("/?signin=unavailable", url.origin).toString(), 303);
+    return Response.redirect(new URL("/signin?signin=unavailable", url.origin).toString(), 303);
   const state = randomToken();
   const verifier = randomToken(48);
   const google = new URL("https://accounts.google.com/o/oauth2/v2/auth");
