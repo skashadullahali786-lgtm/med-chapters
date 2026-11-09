@@ -21,7 +21,8 @@
     "format:check": "prettier --check .",
     "backup": "node scripts/backup.mjs",
     "backup:schedule": "bash scripts/install-backup-schedule.sh",
-    "deploy:production": "bash scripts/deploy-production.sh"
+    "deploy:production": "bash scripts/deploy-production.sh",
+    "setup:readers": "bash scripts/setup-readers.sh"
   },
   "dependencies": {
     "clsx": "2.1.1",

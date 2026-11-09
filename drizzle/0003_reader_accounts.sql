@@ -1,4 +1,4 @@
-CREATE TABLE `readers` (
+CREATE TABLE IF NOT EXISTS `readers` (
 	`id` text PRIMARY KEY NOT NULL,
 	`email` text NOT NULL,
 	`name` text DEFAULT '' NOT NULL,
@@ -9,4 +9,4 @@ CREATE TABLE `readers` (
 	`last_seen_at` text NOT NULL
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `readers_email_unique` ON `readers` (`email`);
+CREATE UNIQUE INDEX IF NOT EXISTS `readers_email_unique` ON `readers` (`email`);
