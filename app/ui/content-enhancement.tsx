@@ -38,6 +38,12 @@ export default function ContentEnhancement({
   const tidied = tidyEvidence(article, evidence);
   const removable = evidence.length - tidied.length;
   const [editing, setEditing] = useState<number[]>([]);
+  /** A row is still required when removing it would make the chapter flag its claim again. */
+  const required = (index: number) => {
+    const others = evidence.filter((_, position) => position !== index);
+    const claim = evidence[index].claim.trim().toLowerCase();
+    return suggestedEvidenceRows(article, others).some((row) => row.trim().toLowerCase() === claim);
+  };
   const emptyRows = evidence.filter(
     (entry) =>
       entry.status !== "Verified" &&
@@ -264,14 +270,16 @@ export default function ContentEnhancement({
                   <button className="text-button" onClick={() => setEditing([...editing, index])}>
                     Edit
                   </button>
-                  <button
-                    className="text-button"
-                    onClick={() =>
-                      onEvidenceChange(evidence.filter((_, position) => position !== index))
-                    }
-                  >
-                    Remove
-                  </button>
+                  {!required(index) && (
+                    <button
+                      className="text-button"
+                      onClick={() =>
+                        onEvidenceChange(evidence.filter((_, position) => position !== index))
+                      }
+                    >
+                      Remove
+                    </button>
+                  )}
                 </span>
               </div>
             );
@@ -358,14 +366,20 @@ export default function ContentEnhancement({
                     Same source as above
                   </button>
                 )}
-                <button
-                  className="secondary"
-                  onClick={() =>
-                    onEvidenceChange(evidence.filter((_, position) => position !== index))
-                  }
-                >
-                  Remove
-                </button>
+                {required(index) ? (
+                  <span className="muted evidence-required">
+                    Needed: this part of the chapter has doses or thresholds to check.
+                  </span>
+                ) : (
+                  <button
+                    className="secondary"
+                    onClick={() =>
+                      onEvidenceChange(evidence.filter((_, position) => position !== index))
+                    }
+                  >
+                    Remove
+                  </button>
+                )}
               </div>
             </fieldset>
           );

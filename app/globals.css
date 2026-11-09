@@ -3659,3 +3659,7 @@ details[open] > summary .clinical-case-reveal {
   opacity: 0.75;
   font-size: 0.86rem;
 }
+.evidence-required {
+  align-self: center;
+  font-size: 0.85rem;
+}
