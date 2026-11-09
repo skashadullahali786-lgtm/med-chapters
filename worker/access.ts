@@ -10,7 +10,11 @@ let keySource: { issuer: string; keys: ReturnType<typeof createRemoteJWKSet> } |
 
 export async function authenticateAccess(request: Request, settings: AccessSettings) {
   const issuer = settings.MED_ACCESS_ISSUER?.trim();
-  const audience = settings.MED_ACCESS_AUDIENCE?.trim();
+  // One or more Access application audiences (comma-separated), so an application can be
+  // replaced without locking editors out.
+  const audience = settings.MED_ACCESS_AUDIENCE?.split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
   const editors = settings.MED_EDITOR_EMAILS?.split(",").map((email) => email.trim().toLowerCase());
   // Access adds the header on protected paths; on public paths the editor's Access session
   // arrives as the CF_Authorization cookie (scoped to the hostname). Both are verified the same way.
@@ -22,7 +26,7 @@ export async function authenticateAccess(request: Request, settings: AccessSetti
   if (
     !issuer ||
     !/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer) ||
-    !audience ||
+    !audience?.length ||
     !editors?.some(Boolean) ||
     !assertion
   )
