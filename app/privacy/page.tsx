@@ -41,7 +41,8 @@ export default function Privacy() {
         <h2>Where it is stored</h2>
         <p>
           The site and its database run on Cloudflare. Sign-in uses Google. Both process data only
-          to provide those services.
+          to provide those services. We count page visits with Cloudflare Web Analytics, which uses
+          no cookies and does not identify or track individual visitors.
         </p>
         <h2>Your choices</h2>
         <p>

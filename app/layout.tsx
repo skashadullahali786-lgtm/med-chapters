@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { brandName, brandTagline, siteUrl } from "@/lib/brand";
+import { brandName, brandTagline, siteUrl, webAnalyticsToken } from "@/lib/brand";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: brandName,
@@ -21,7 +21,18 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {children}
+        {/* Cloudflare Web Analytics: cookie-free, production only. */}
+        {!import.meta.env.DEV && (
+          <script
+            type="module"
+            defer
+            src="https://static.cloudflareinsights.com/beacon.min.js"
+            data-cf-beacon={JSON.stringify({ token: webAnalyticsToken })}
+          />
+        )}
+      </body>
     </html>
   );
 }
