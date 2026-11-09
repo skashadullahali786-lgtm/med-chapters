@@ -267,6 +267,8 @@ export default function ArticleReader({
     return () => observer.disconnect();
   }, [article.body, article.slug, article.version, mode, preview]);
   const noteBlocks = parseBlocks(article.body);
+  // The High-yield/Detailed switch only matters when the chapter has "Detailed explanation" boxes.
+  const hasDetail = /^>\s*\[!DETAIL\]\s*$/im.test(article.body);
   const headings = noteBlocks.filter((block) => block.kind === "heading");
   const recallAfter = article.pearls.length > 0 ? rapidRecallPlacement(noteBlocks) : -1;
   const topicTitles = useMemo(
@@ -650,20 +652,22 @@ export default function ArticleReader({
               explanation={explanation}
               tools={
                 <div className="note-preferences" role="group" aria-label="Note display">
-                  <div className="segmented" role="group" aria-label="Explanation view">
-                    <button
-                      aria-pressed={explanation === "high-yield"}
-                      onClick={() => notePreference("high-yield", spacing)}
-                    >
-                      High-yield
-                    </button>
-                    <button
-                      aria-pressed={explanation === "detailed"}
-                      onClick={() => notePreference("detailed", spacing)}
-                    >
-                      Detailed
-                    </button>
-                  </div>
+                  {hasDetail && (
+                    <div className="segmented" role="group" aria-label="Explanation view">
+                      <button
+                        aria-pressed={explanation === "high-yield"}
+                        onClick={() => notePreference("high-yield", spacing)}
+                      >
+                        High-yield
+                      </button>
+                      <button
+                        aria-pressed={explanation === "detailed"}
+                        onClick={() => notePreference("detailed", spacing)}
+                      >
+                        Detailed
+                      </button>
+                    </div>
+                  )}
                   <div className="segmented" role="group" aria-label="Spacing">
                     <button
                       aria-pressed={spacing === "compact"}
