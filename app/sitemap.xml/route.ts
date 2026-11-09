@@ -12,6 +12,7 @@ export async function GET() {
     })),
     { path: "/about", lastmod: undefined },
     { path: "/premium", lastmod: undefined },
+    { path: "/test", lastmod: undefined },
     { path: "/contact", lastmod: undefined },
     { path: "/privacy", lastmod: undefined },
     { path: "/terms", lastmod: undefined },
