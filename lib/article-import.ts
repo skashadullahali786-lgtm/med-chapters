@@ -185,10 +185,20 @@ export function priorityClinicalClaims(article: Article) {
 function sectionOf(body: string) {
   const map = new Map<string, string>();
   let current = "";
+  // Group by the main (level 1–2) section; sub-headings belong to their parent section, so a
+  // chapter with many small sub-headings still needs only one check per main section.
+  const top = Math.min(
+    ...body
+      .split("\n")
+      .map((line) => /^(#{1,3})\s/.exec(line)?.[1].length ?? 9)
+      .filter((level) => level < 9),
+    2,
+  );
   for (const line of body.split("\n")) {
-    const heading = /^#{1,3}\s+(.+)/.exec(line);
-    if (heading) current = heading[1].replace(/\*/g, "").trim();
-    else if (!map.has(line)) map.set(line, current);
+    const heading = /^(#{1,3})\s+(.+)/.exec(line);
+    if (heading) {
+      if (heading[1].length <= top || !current) current = heading[2].replace(/\*/g, "").trim();
+    } else if (!map.has(line)) map.set(line, current);
   }
   return map;
 }

@@ -235,15 +235,17 @@ assert.equal(
   ).length,
   1,
 );
-assert.equal(
+assert.deepEqual(
   clinicalEvidenceIssues(
     {
       ...article,
       body: "## 1. Management\n- A review-only algorithm fixture.\n### Follow-up\n- Another review-only step.\n## 2. Orientation\n- A nonclinical fixture.",
     },
     [],
-  ).length,
-  2,
+  ),
+  [
+    'Priority clinical claim needs verified source evidence: section "1. Management" (2 clinical lines)',
+  ],
 );
 assert.match(topicStructure("Anatomy", "Triangles"), /boundaries/);
 assert.match(topicStructure("Pathology", "Cell injury"), /pathogenesis/);

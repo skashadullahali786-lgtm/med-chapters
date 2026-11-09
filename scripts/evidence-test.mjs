@@ -130,4 +130,20 @@ assert.deepEqual(
   [],
 );
 
+// 7. Sub-headings are grouped under their main section.
+const nested = {
+  ...article,
+  body: [
+    "## 2. Management",
+    "### Phototherapy",
+    "- Start above threshold. [1]",
+    "### Exchange transfusion",
+    "- Give 160 mL/kg double volume. [1]",
+    "## 3. Exam focus",
+    "Plain text.",
+  ].join("\n"),
+};
+assert.deepEqual(suggestedEvidenceRows(nested, []), [sectionClaim("2. Management")]);
+assert.deepEqual(clinicalEvidenceIssues(nested, [verified("Section: 2. Management")]), []);
+
 console.log("Evidence gate tests passed.");
