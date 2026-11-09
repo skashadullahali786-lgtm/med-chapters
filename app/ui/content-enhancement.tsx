@@ -68,7 +68,7 @@ export default function ContentEnhancement({
   );
 
   return (
-    <details className="structured-fields">
+    <details id="enhance-review" className="structured-fields">
       <summary>Enhance &amp; review</summary>
       <ul>
         <li>
@@ -170,7 +170,14 @@ export default function ContentEnhancement({
           </ul>
         </details>
       )}
-      <details open={evidence.some((entry) => entry.status !== "Verified") || undefined}>
+      <details
+        id="claim-evidence"
+        open={
+          evidence.some((entry) => entry.status !== "Verified") ||
+          suggestedRows.length > 0 ||
+          undefined
+        }
+      >
         <summary>
           Claim evidence ({evidence.filter((entry) => entry.status === "Verified").length}/
           {evidence.length} verified)

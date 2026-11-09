@@ -1104,6 +1104,23 @@ export default function Editorial({ user, articles, reload, notify }: Props) {
           {draft.status === "review" && publishBlockers.length > 0 && (
             <div className="publish-blockers" role="status">
               <strong>Before publishing:</strong>
+              {(unverified > 0 || qualityIssues.some((issue) => issue.startsWith("Priority"))) && (
+                <button
+                  className="secondary"
+                  onClick={() => {
+                    // Open "Enhance & review" and "Claim evidence", then scroll to the checklist.
+                    for (const id of ["enhance-review", "claim-evidence"]) {
+                      const section = document.getElementById(id);
+                      if (section instanceof HTMLDetailsElement) section.open = true;
+                    }
+                    document
+                      .getElementById("claim-evidence")
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                >
+                  Go to Claim evidence ↑
+                </button>
+              )}
               <ul>
                 {publishBlockers.map((reason) => (
                   <li key={reason}>{reason}</li>
