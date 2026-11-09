@@ -622,6 +622,27 @@ export default function Editorial({ user, articles, reload, notify }: Props) {
       ? [...articleQualityIssues(draft), ...clinicalEvidenceIssues(draft, evidence)]
       : [];
 
+  // Everything that keeps "Approve and publish" disabled, in plain words, shown under the button.
+  const unverified = evidence.filter((entry) => entry.status !== "Verified").length;
+  const pendingSuggestions = suggestions.filter((entry) => entry.decision === "Pending").length;
+  const publishBlockers = [
+    ...(evidenceError ? ["Evidence could not be loaded. Reload the page and try again."] : []),
+    ...qualityIssues.map((issue) => "Fix: " + issue),
+    ...(unverified
+      ? [
+          `Mark ${unverified} evidence claim${unverified === 1 ? "" : "s"} as Verified (add the source and page/section) in the Evidence checklist above, or remove the claim from the chapter.`,
+        ]
+      : []),
+    ...(pendingSuggestions
+      ? [
+          `Decide ${pendingSuggestions} AI review suggestion${pendingSuggestions === 1 ? "" : "s"} (Accept, Revise or Reject) above.`,
+        ]
+      : []),
+    ...(!confirmed
+      ? ["Tick the box confirming you reviewed accuracy, references and rights."]
+      : []),
+  ];
+
   if (preview)
     return (
       <div className="review-preview-layout">
@@ -1080,6 +1101,16 @@ export default function Editorial({ user, articles, reload, notify }: Props) {
               Medical accuracy, references, questions, flashcards and reuse rights reviewed.
             </label>
           )}
+          {draft.status === "review" && publishBlockers.length > 0 && (
+            <div className="publish-blockers" role="status">
+              <strong>Before publishing:</strong>
+              <ul>
+                {publishBlockers.map((reason) => (
+                  <li key={reason}>{reason}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="button-row">
             <button
               className="secondary"
@@ -1091,16 +1122,7 @@ export default function Editorial({ user, articles, reload, notify }: Props) {
             {draft.status === "review" ? (
               <button
                 className="primary"
-                disabled={
-                  busy ||
-                  !user ||
-                  loadingEvidence ||
-                  evidenceError ||
-                  !confirmed ||
-                  qualityIssues.length > 0 ||
-                  evidence.some((entry) => entry.status !== "Verified") ||
-                  suggestions.some((entry) => entry.decision === "Pending")
-                }
+                disabled={publishBlockers.length > 0 || busy || !user || loadingEvidence}
                 onClick={() => void save("published")}
               >
                 Approve and publish

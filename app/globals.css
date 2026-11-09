@@ -3611,3 +3611,16 @@ details[open] > summary .clinical-case-reveal {
     display: none;
   }
 }
+.publish-blockers {
+  margin: 12px 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+.publish-blockers ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
