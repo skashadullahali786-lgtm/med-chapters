@@ -6,6 +6,7 @@ import { evidenceStatuses, type ArticleEvidence } from "@/lib/article-evidence";
 import type { Article } from "@/lib/content";
 import {
   articleReviewFindings,
+  citedEvidence,
   clinicalEvidenceIssues,
   suggestedEvidenceRows,
 } from "@/lib/article-import";
@@ -33,6 +34,12 @@ export default function ContentEnhancement({
 }: Props) {
   const [dismissed, setDismissed] = useState<string[]>([]);
   const suggestedRows = suggestedEvidenceRows(article, evidence);
+  const emptyRows = evidence.filter(
+    (entry) =>
+      entry.status !== "Verified" &&
+      !entry.source.trim() &&
+      citedEvidence(article, entry.claim).source,
+  ).length;
   const blocks = parseBlocks(article.body);
   const hasHeadings = blocks.some((block) => block.kind === "heading");
   const repeated = [
@@ -183,9 +190,9 @@ export default function ContentEnhancement({
           {evidence.length} verified)
         </summary>
         <p className="muted evidence-help">
-          Check each clinical section once against your source: pick the source, type the page or
-          section, then Verify. One &quot;Section: …&quot; row covers every dose and criterion in
-          that section.
+          Rows are pre-filled from the references each section cites. Read the section against those
+          sources, correct the source or page if needed, then click Verify. One &quot;Section:
+          …&quot; row covers every dose and criterion in that section.
         </p>
         {suggestedRows.length > 0 && (
           <button
@@ -194,17 +201,31 @@ export default function ContentEnhancement({
             onClick={() =>
               onEvidenceChange([
                 ...evidence,
-                ...suggestedRows.map((claim) => ({
-                  claim,
-                  source: "",
-                  locator: "",
-                  status: "Needs review" as const,
-                })),
+                ...suggestedRows.map((claim) => {
+                  const { source, locator } = citedEvidence(article, claim);
+                  return { claim, source, locator, status: "Needs review" as const };
+                }),
               ])
             }
           >
             Add {suggestedRows.length} checklist row{suggestedRows.length === 1 ? "" : "s"} for
             flagged claims
+          </button>
+        )}
+        {emptyRows > 0 && (
+          <button
+            className="secondary"
+            onClick={() =>
+              onEvidenceChange(
+                evidence.map((entry) => {
+                  if (entry.status === "Verified" || entry.source.trim()) return entry;
+                  const { source, locator } = citedEvidence(article, entry.claim);
+                  return { ...entry, source, locator: entry.locator || locator };
+                }),
+              )
+            }
+          >
+            Fill {emptyRows} empty row{emptyRows === 1 ? "" : "s"} from the chapter&apos;s citations
           </button>
         )}
         <datalist id="evidence-sources">

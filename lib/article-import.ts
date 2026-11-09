@@ -452,3 +452,45 @@ export function parseMarkdownArticle(text: string): Partial<Article> {
       : {}),
   };
 }
+
+/** Lines a checklist row covers: every line of a "Section: …" or the single claimed line. */
+function linesForRow(article: Article, claim: string) {
+  const section = /^Section:\s*(.+)$/.exec(claim.trim())?.[1];
+  if (!section) return [claim];
+  const bodySections = sectionOf(article.body);
+  const fromBody = [...bodySections].filter(([, name]) => name === section).map(([line]) => line);
+  const fromParts = partClaims(article)
+    .filter((item) => item.section === section)
+    .map((item) => item.claim);
+  return [...fromBody, ...fromParts];
+}
+
+/**
+ * Pre-fills a checklist row from the chapter's own citations: the titles of the references the
+ * covered lines cite, and any edition/chapter/pages recorded for them. The reviewer still checks
+ * the section against those sources and clicks Verify.
+ */
+export function citedEvidence(article: Article, claim: string) {
+  const numbers = [
+    ...new Set(
+      linesForRow(article, claim).flatMap((line) =>
+        [...line.matchAll(/\[(\d+)\]/g)].map((match) => Number(match[1])),
+      ),
+    ),
+  ]
+    .filter((n) => n >= 1 && n <= article.references.length)
+    .sort((a, b) => a - b);
+  const references = numbers.map((n) => ({ n, ref: article.references[n - 1] }));
+  const source = references
+    .map(({ ref }) => ref.title + (ref.edition ? ` (${ref.edition})` : ""))
+    .join("; ")
+    .slice(0, 500);
+  const locator = references
+    .map(({ n, ref }) => {
+      const where = [ref.chapter, ref.pages && "pp. " + ref.pages].filter(Boolean).join(", ");
+      return `[${n}]${where ? " " + where : ""}`;
+    })
+    .join("; ")
+    .slice(0, 500);
+  return { source, locator, cited: numbers };
+}

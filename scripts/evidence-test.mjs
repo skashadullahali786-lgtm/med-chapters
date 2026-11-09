@@ -12,7 +12,7 @@ registerHooks({
   },
 });
 
-const { clinicalEvidenceIssues, suggestedEvidenceRows, sectionClaim } =
+const { clinicalEvidenceIssues, suggestedEvidenceRows, sectionClaim, citedEvidence } =
   await import("../lib/article-import.ts");
 
 const article = {
@@ -145,5 +145,23 @@ const nested = {
 };
 assert.deepEqual(suggestedEvidenceRows(nested, []), [sectionClaim("2. Management")]);
 assert.deepEqual(clinicalEvidenceIssues(nested, [verified("Section: 2. Management")]), []);
+
+// 8. Rows are pre-filled from the references the covered lines cite.
+const cited = {
+  ...article,
+  references: [
+    { title: "AAP 2022 guideline", url: "https://example.org/a", chapter: "Figure 2" },
+    { title: "NICE CG98", url: "https://example.org/b", edition: "2023 update" },
+    { title: "Unused", url: "https://example.org/c" },
+  ],
+  body: "## 2. Management\n- Start phototherapy above threshold. [1]\n- Exchange if rising. [1][2]\n## 3. Other\nText. [3]",
+};
+assert.deepEqual(citedEvidence(cited, "Section: 2. Management"), {
+  source: "AAP 2022 guideline; NICE CG98 (2023 update)",
+  locator: "[1] Figure 2; [2]",
+  cited: [1, 2],
+});
+assert.deepEqual(citedEvidence(cited, "Section: Missing").source, "");
+assert.equal(citedEvidence(cited, "Give 10 mg/kg. [2]").source, "NICE CG98 (2023 update)");
 
 console.log("Evidence gate tests passed.");
