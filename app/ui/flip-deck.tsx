@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, RotateCcw, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Plus, RotateCcw, X } from "lucide-react";
 import type { Rating } from "@/lib/learning";
 import { Inline } from "./rich-content";
 
@@ -26,12 +26,21 @@ export default function FlipDeck({
   title,
   onRate,
   onExit,
+  onAdd,
+  onKnown,
+  saved = {},
   busy = false,
 }: {
   cards: DeckCard[];
   title?: string;
   onRate?: (card: DeckCard, rating: Rating) => Promise<boolean> | boolean;
   onExit?: () => void;
+  /** Save this one card to Revision. */
+  onAdd?: (card: DeckCard) => void;
+  /** After flipping: did the reader know it? "Didn't know" saves the card for revision. */
+  onKnown?: (card: DeckCard, knew: boolean) => void;
+  /** Cards already saved to Revision, by id. */
+  saved?: Record<string, boolean>;
   busy?: boolean;
 }) {
   const [index, setIndex] = useState(0);
@@ -118,6 +127,19 @@ export default function FlipDeck({
         <span />
       </div>
 
+      {onAdd && (
+        <div className="flip-save">
+          {saved[card.id] ? (
+            <span className="flip-saved">
+              <Check size={15} aria-hidden="true" /> In Revision
+            </span>
+          ) : (
+            <button className="text-button" disabled={busy} onClick={() => onAdd(card)}>
+              <Plus size={15} aria-hidden="true" /> Add to Revision
+            </button>
+          )}
+        </div>
+      )}
       <div className="flip-stack">
         <button
           className={"flip-card" + (flipped ? " flipped" : "")}
@@ -168,7 +190,29 @@ export default function FlipDeck({
           <button className="secondary" disabled={position === 0} onClick={() => go(index - 1)}>
             <ChevronLeft size={16} aria-hidden="true" /> Previous
           </button>
-          {flipped ? (
+          {flipped && onKnown ? (
+            <div className="flip-known">
+              <button
+                className="secondary missed"
+                disabled={busy}
+                onClick={() => {
+                  onKnown(card, false);
+                  go(index + 1);
+                }}
+              >
+                <X size={16} aria-hidden="true" /> Didn&apos;t know
+              </button>
+              <button
+                className="primary"
+                onClick={() => {
+                  onKnown(card, true);
+                  go(index + 1);
+                }}
+              >
+                <Check size={16} aria-hidden="true" /> Knew it
+              </button>
+            </div>
+          ) : flipped ? (
             <button className="primary" onClick={() => go(index + 1)}>
               {position + 1 === cards.length ? "Finish" : "Next"}{" "}
               <ChevronRight size={16} aria-hidden="true" />

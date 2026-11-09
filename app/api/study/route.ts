@@ -28,7 +28,14 @@ const schema = z.discriminatedUnion("action", [
     id: z.string().max(300),
     selected: z.number().int().min(0).max(3),
   }),
-  z.object({ action: z.literal("generate"), slug: z.string().max(120) }),
+  z.object({
+    action: z.literal("generate"),
+    slug: z.string().max(120),
+    /** One authored card instead of the whole chapter deck. */
+    index: z.number().int().min(0).max(29).optional(),
+    /** The reader did not know this card: make it due now even if it is already in the deck. */
+    missed: z.boolean().optional(),
+  }),
   z.object({
     action: z.literal("card"),
     id: z.string().max(300).optional(),
@@ -166,7 +173,9 @@ export async function POST(req: Request) {
       const article = await publishedArticle(input.slug);
       if (!article || article.status !== "published")
         throw Error("Flashcards require a reviewed topic");
-      const authored = article.flashcards?.length ? article.flashcards : null;
+      const all = article.flashcards?.length ? article.flashcards : null;
+      if (input.index !== undefined && !all?.[input.index]) throw Error("Flashcard not found");
+      const authored = all && input.index !== undefined ? [all[input.index]] : all;
       const deck = authored
         ? authored.map((card) => ({
             ...card,
@@ -188,6 +197,15 @@ export async function POST(req: Request) {
           dueAt: now,
         })),
       );
+      if (input.index !== undefined) {
+        const query = db.insert(cards).values(values[0]);
+        const inserted = await (
+          input.missed
+            ? query.onConflictDoUpdate({ target: cards.id, set: { dueAt: now, archived: 0 } })
+            : query.onConflictDoNothing()
+        ).returning({ id: cards.id });
+        return Response.json({ count: inserted.length, id: values[0].id });
+      }
       // Leave room for default column values in each statement.
       let count = 0;
       for (let offset = 0; offset < values.length; offset += 8) {

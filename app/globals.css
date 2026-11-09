@@ -5301,3 +5301,32 @@ h1 {
     padding: 8px 12px;
   }
 }
+.flip-save {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: -4px;
+}
+.flip-save button,
+.flip-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+}
+.flip-saved {
+  color: var(--green);
+  font-weight: 600;
+}
+.flip-known {
+  display: flex;
+  gap: 8px;
+}
+.flip-known button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.flip-known .missed {
+  border-color: var(--error);
+  color: var(--error);
+}

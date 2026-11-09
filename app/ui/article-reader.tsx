@@ -176,6 +176,30 @@ export default function ArticleReader({
       setDownloadBusy(false);
     }
   }
+  // Chapter flashcards saved to Revision in this visit, by card index.
+  const [savedCards, setSavedCards] = useState<Record<string, boolean>>({});
+  async function saveCard(index: string, missed: boolean) {
+    if (!signedIn) {
+      notify?.("Sign in free to save flashcards to Revision.");
+      return;
+    }
+    if (savedCards[index] && !missed) return;
+    setCardsBusy(true);
+    try {
+      await post<{ count: number }>("/api/study", {
+        action: "generate",
+        slug: article.slug,
+        index: Number(index),
+        missed,
+      });
+      setSavedCards((value) => ({ ...value, [index]: true }));
+      notify?.(missed ? "Added to Revision for practice." : "Added to Revision.");
+    } catch (error) {
+      notify?.(message(error));
+    } finally {
+      setCardsBusy(false);
+    }
+  }
   async function generateCards() {
     setCardsBusy(true);
     try {
@@ -251,8 +275,10 @@ export default function ArticleReader({
       [article.body, ...article.pearls].join(" ").split(/\s+/).filter(Boolean).length / 200,
     ),
   );
-  const flashcardCount =
-    article.flashcards?.length || article.pearls.filter((pearl) => pearl.trim()).length;
+  // Authored flashcards are saved one at a time from the deck; the bulk button covers recall points.
+  const flashcardCount = article.flashcards?.length
+    ? 0
+    : article.pearls.filter((pearl) => pearl.trim()).length;
   const addFlashcards = signedIn &&
     !preview &&
     article.status === "published" &&
@@ -649,9 +675,25 @@ export default function ArticleReader({
                 aria-label="Flashcards"
               >
                 <h2>Flashcards</h2>
-                <p className="muted">Tap a card to flip it. Use ← → to move between cards.</p>
+                <p className="muted">
+                  Tap a card to flip it. Cards you didn&apos;t know are added to Revision.
+                </p>
                 <FlipDeck
                   title={article.title}
+                  busy={cardsBusy}
+                  saved={savedCards}
+                  onAdd={
+                    preview || article.status !== "published"
+                      ? undefined
+                      : (card) => void saveCard(card.id, false)
+                  }
+                  onKnown={
+                    preview || article.status !== "published" || !signedIn
+                      ? undefined
+                      : (card, knew) => {
+                          if (!knew) void saveCard(card.id, true);
+                        }
+                  }
                   cards={article.flashcards.map((card, index) => ({
                     id: String(index),
                     front: card.front,
