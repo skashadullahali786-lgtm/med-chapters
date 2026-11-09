@@ -17,10 +17,11 @@
  * Backups contain private notes, learning records and figures. They are written outside the
  * repository and must never be committed, uploaded to AI tools or shared.
  */
+import { DatabaseSync } from "node:sqlite";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -263,45 +264,20 @@ function verify(dir) {
     else if (sha256(file) !== object.sha256) problems.push(`checksum mismatch ${object.file}`);
   }
 
-  // Restore the SQL into a brand-new, throwaway local D1 (never a real database).
-  const scratch = mkdtempSync(path.join(tmpdir(), "med-chapters-restore-"));
+  // Restore the SQL into a brand-new, throwaway in-memory SQLite database (never a real one).
+  // D1 is SQLite, so this proves the export restores; it also has no 100 KB statement limit,
+  // which large chapters exceed in a local D1.
   try {
-    const config = path.join(scratch, "wrangler.json");
-    writeFileSync(
-      config,
-      JSON.stringify({
-        name: "med-chapters-restore-drill",
-        compatibility_date: "2026-05-15",
-        d1_databases: [
-          {
-            binding: "DB",
-            database_name: "restore-drill",
-            database_id: "00000000-0000-4000-8000-000000000001",
-          },
-        ],
-      }),
-    );
-    const flags = ["--local", "--config", config, "--persist-to", path.join(scratch, "state")];
-    wrangler(["d1", "execute", "restore-drill", ...flags, "--file", sqlFile, "--yes"]);
+    const db = new DatabaseSync(":memory:");
+    db.exec(readFileSync(sqlFile, "utf8"));
     for (const table of tables) {
-      const output = wrangler(
-        [
-          "d1",
-          "execute",
-          "restore-drill",
-          ...flags,
-          "--json",
-          "--command",
-          `SELECT COUNT(*) AS n FROM ${table}`,
-        ],
-        { json: true },
-      );
-      const restored = Number(output[0]?.results?.[0]?.n ?? -1);
+      const restored = Number(db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get()?.n ?? -1);
       if (restored !== manifest.d1.counts[table])
         problems.push(`${table}: restored ${restored} rows, expected ${manifest.d1.counts[table]}`);
     }
-  } finally {
-    rmSync(scratch, { recursive: true, force: true });
+    db.close();
+  } catch (error) {
+    problems.push("d1.sql could not be restored: " + (error instanceof Error ? error.message : error));
   }
 
   if (manifest.missing?.length)
