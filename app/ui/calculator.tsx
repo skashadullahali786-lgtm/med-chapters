@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Minus, Plus, RotateCcw } from "lucide-react";
 import { calculatorById, type CalcInput, type CalcResult } from "@/lib/calculators";
 
@@ -179,14 +179,17 @@ function Field({
     onChange(next.toFixed(decimals(step)).replace(/\.0+$/, ""));
   };
   return (
-    <label className="calc-field calc-number">
-      <span className="calc-label">{input.label}</span>
+    <div className="calc-field calc-number">
+      <label className="calc-label" htmlFor={"calc-" + input.id}>
+        {input.label}
+      </label>
       <span className="calc-stepper">
         <button type="button" aria-label={`Decrease ${input.label}`} onClick={() => nudge(-1)}>
           <Minus size={16} aria-hidden="true" />
         </button>
         <span className="calc-value">
           <input
+            id={"calc-" + input.id}
             type="number"
             inputMode="decimal"
             min={input.min}
@@ -202,6 +205,127 @@ function Field({
           <Plus size={16} aria-hidden="true" />
         </button>
       </span>
-    </label>
+      <Ruler
+        min={input.min}
+        max={input.max}
+        step={step}
+        label={input.label}
+        value={value}
+        onChange={onChange}
+        onNudge={nudge}
+      />
+    </div>
+  );
+}
+
+const TICK = 10; // px between ruler ticks
+
+/** Ruler step: the input step, widened (×1, 2, 5, 10…) so a ruler never has over 1000 ticks. */
+function rulerStep(min: number, max: number, step: number) {
+  for (let scale = 1; ; scale *= 10)
+    for (const factor of [1, 2, 5]) {
+      const candidate = step * scale * factor;
+      if ((max - min) / candidate <= 1000) return Number(candidate.toPrecision(6));
+    }
+}
+
+/** A horizontal scale to drag (or swipe) under the value, like a weighing-scale dial. */
+function Ruler({
+  min,
+  max,
+  step,
+  label,
+  value,
+  onChange,
+  onNudge,
+}: {
+  min: number;
+  max: number;
+  step: number;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  onNudge: (direction: number) => void;
+}) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const quiet = useRef(false); // true while the page itself moves the ruler
+  const drag = useRef<{ x: number; left: number } | null>(null);
+  const unit = rulerStep(min, max, step);
+  const places = decimals(unit);
+  const ticks = Math.round((max - min) / unit);
+  const number = Number(value);
+  const known = value !== "" && Number.isFinite(number);
+
+  // Move the ruler when the value is typed or stepped.
+  useEffect(() => {
+    const element = scroller.current;
+    if (!element) return;
+    const target = (((known ? Math.min(max, Math.max(min, number)) : min) - min) / unit) * TICK;
+    if (Math.abs(element.scrollLeft - target) > TICK / 2) {
+      quiet.current = true;
+      element.scrollLeft = target;
+    }
+  }, [known, number, min, max, unit]);
+
+  function scrolled() {
+    const element = scroller.current;
+    if (!element) return;
+    if (quiet.current) {
+      quiet.current = false;
+      return;
+    }
+    const next = Math.min(max, Math.max(min, min + Math.round(element.scrollLeft / TICK) * unit));
+    const text = next.toFixed(places).replace(/\.0+$/, "");
+    if (text !== value) onChange(text);
+  }
+
+  const labels = [];
+  for (let index = 0; index <= ticks; index += 1) {
+    const at = min + index * unit;
+    if (Math.abs(at / (unit * 10) - Math.round(at / (unit * 10))) < 1e-6)
+      labels.push(
+        <span key={index} style={{ left: index * TICK }}>
+          {Number(at.toFixed(places))}
+        </span>,
+      );
+  }
+
+  return (
+    <div
+      className="calc-ruler"
+      role="slider"
+      tabIndex={0}
+      aria-label={`${label} scale`}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      aria-valuenow={known ? number : undefined}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowLeft" || event.key === "ArrowDown") onNudge(-1);
+        else if (event.key === "ArrowRight" || event.key === "ArrowUp") onNudge(1);
+        else return;
+        event.preventDefault();
+      }}
+    >
+      <div
+        ref={scroller}
+        className="calc-ruler-scroll"
+        onScroll={scrolled}
+        onPointerDown={(event) => {
+          if (event.pointerType !== "mouse" || !scroller.current) return;
+          drag.current = { x: event.clientX, left: scroller.current.scrollLeft };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={(event) => {
+          if (drag.current && scroller.current)
+            scroller.current.scrollLeft = drag.current.left - (event.clientX - drag.current.x);
+        }}
+        onPointerUp={() => (drag.current = null)}
+        onPointerCancel={() => (drag.current = null)}
+      >
+        <div className="calc-ruler-track" style={{ width: ticks * TICK + 1 }}>
+          {labels}
+        </div>
+      </div>
+    </div>
   );
 }

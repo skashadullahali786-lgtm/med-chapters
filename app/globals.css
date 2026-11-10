@@ -6853,3 +6853,77 @@ fieldset.calc-field > .calc-options {
 .labelled-diagram-prompt.naming .primary {
   justify-self: start;
 }
+
+/* Calculator ruler: drag or swipe the scale under a number. */
+.calc-ruler {
+  position: relative;
+  min-width: 0;
+  margin: 2px -16px 0;
+  border-radius: 0 0 18px 18px;
+  outline-offset: -2px;
+  touch-action: pan-x;
+}
+.calc-ruler::after {
+  position: absolute;
+  top: 20px;
+  bottom: 6px;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--ink);
+  content: "";
+  pointer-events: none;
+}
+.calc-ruler::before {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    var(--surface),
+    transparent 22%,
+    transparent 78%,
+    var(--surface)
+  );
+  content: "";
+  pointer-events: none;
+}
+.calc-ruler-scroll {
+  width: 100%;
+  overflow-x: auto;
+  padding-inline: 50%;
+  cursor: grab;
+  scrollbar-width: none;
+  user-select: none;
+}
+.calc-ruler-scroll:active {
+  cursor: grabbing;
+}
+.calc-ruler-scroll::-webkit-scrollbar {
+  display: none;
+}
+.calc-ruler-track {
+  position: relative;
+  height: 56px;
+  background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 10px) 0 30px /
+    100% 14px no-repeat;
+}
+.calc-ruler-track span {
+  position: absolute;
+  top: 2px;
+  transform: translateX(-50%);
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.calc-ruler-track span::after {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  width: 1px;
+  height: 22px;
+  background: var(--muted);
+  content: "";
+}
