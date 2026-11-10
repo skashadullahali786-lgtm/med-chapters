@@ -140,9 +140,21 @@ const takeawayOnly = articleReviewFindings({
   body: "## 1. Overview\n**Core idea in one line.**\n\n- Cited point [1]",
 }).map((finding) => finding.message);
 assert(!takeawayOnly.some((message) => message.startsWith("Subject/topic structure")));
-assert(
-  !takeawayOnly.some((message) => /educational blocks have no numbered citations/.test(message)),
-);
+const uncitedAdvice = (messages) =>
+  messages.some((message) => /have no citation|has no citation/.test(message));
+assert(!uncitedAdvice(takeawayOnly));
+// Only high-risk lines need a citation: an uncited explanation is fine, an uncited dose is not.
+const explanationOnly = articleReviewFindings({
+  ...seed,
+  body: "## 1. Overview\n- The lesion forms because of step one, then step two.",
+}).map((finding) => finding.message);
+assert(!uncitedAdvice(explanationOnly));
+const uncitedDose = articleReviewFindings({
+  ...seed,
+  body: "## 4. Management\n- Give amoxicillin 40 mg/kg/day for 5 days\n- First-line test is X [1]",
+}).map((finding) => finding.message);
+assert(uncitedDose.some((message) => message.startsWith("1 line with a dose")));
+assert.match(revisionNoteFormat, /Cite selectively/);
 
 console.log(
   "Structured notes: tree and callout round-trips, editor and offline rendering, topic blueprints, prompt rules and advisories passed.",

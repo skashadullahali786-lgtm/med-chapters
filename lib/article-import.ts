@@ -130,6 +130,17 @@ const normalizedClaim = (text: string) =>
 const priorityPattern =
   /\b\d+(?:\.\d+)?\s*(?:mg|mcg|µg|g|kg|mL|IU|units?|mmHg|mmol\/L)\b|\b(?:diagnostic criteria|contraindicat\w*|first.line|treatment algorithm|management algorithm)\b/i;
 
+/**
+ * Lines that must carry a [n] citation: numbers with units, doses, cut-offs, criteria and
+ * "of choice" / "most common" claims. Definitions, explanations and mechanisms need none.
+ */
+const citationPattern =
+  /\b\d+(?:\.\d+)?\s*(?:mg|mcg|µg|g|kg|mL|L|IU|units?|mmHg|mmol\/L|mEq\/L|mg\/dL|g\/dL|%|°C|\/min|\/µL|cells|weeks?|days?|hours?|months?|years?)\b|\b(?:dose|dosage|diagnostic criteria|criteria|contraindicat\w*|first.line|second.line|drug of choice|treatment of choice|investigation of choice|gold standard|most common|most specific|most sensitive|cut.?off|threshold)\b/i;
+
+export function lineNeedsCitation(line: string) {
+  return citationPattern.test(line.replace(/\*/g, "")) && !/\[\d+(?:\s*[,–-]\s*\d+)*\]/.test(line);
+}
+
 /** Priority lines outside the body, labelled with the part of the chapter they come from. */
 function partClaims(article: Article) {
   const parts: Array<[string, string[]]> = [
@@ -361,8 +372,9 @@ export function articleReviewFindings(article: Article): NoteFinding[] {
       "References",
       "Source links and numbered citations still require claim-level verification; metadata alone is not evidence.",
     );
-  const uncited = blocks.filter(
-    (block) =>
+  // Only high-risk lines need a citation; explanations, definitions and mechanisms do not.
+  const uncited = blocks
+    .filter((block) =>
       [
         "list",
         "ordered",
@@ -377,15 +389,20 @@ export function articleReviewFindings(article: Article): NoteFinding[] {
         "trap",
         "pearl",
         "detail",
-      ].includes(block.kind) &&
-      !/\[\d+\]/.test(block.text) &&
-      // A section's one-line bold takeaway summarises the cited bullets below it.
-      !(block.kind === "paragraph" && /^\*\*[^*\n].*\*\*[.:]?$/.test(block.text.trim())),
-  );
+      ].includes(block.kind),
+    )
+    .flatMap((block) => block.text.split("\n"))
+    .filter(
+      (line) =>
+        !/^\s*(?:\|[\s|:-]+\|?\s*$|```)/.test(line) &&
+        // A section's one-line bold takeaway summarises the cited bullets below it.
+        !/^\*\*[^*\n].*\*\*[.:]?$/.test(line.trim()) &&
+        lineNeedsCitation(line),
+    );
   if (uncited.length)
     add(
       "References",
-      `${uncited.length} educational blocks have no numbered citations. Check their source support, including any claims relying on an adjacent citation.`,
+      `${uncited.length} line${uncited.length === 1 ? "" : "s"} with a dose, number, cut-off, criterion or "of choice" claim ${uncited.length === 1 ? "has" : "have"} no citation. Add the [n] marker so the reviewer can check it.`,
     );
   const clinicalLines = priorityClinicalClaims(article).length;
   if (clinicalLines)
