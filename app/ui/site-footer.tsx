@@ -7,7 +7,6 @@ export default function SiteFooter() {
     <footer className="site-footer">
       <InstallApp />
       <nav aria-label="Site">
-        <Link href="/tools">Calculators</Link>
         <Link href="/about">About</Link>
         <Link href="/contact">Contact</Link>
         <Link href="/premium">Premium</Link>

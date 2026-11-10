@@ -432,6 +432,46 @@ assert.equal(
 assert.equal(run("apgar", { a: 1, p: 2, g: 2, t: 2, r: 2 })["APGAR score"], "9 / 10");
 assert.equal(run("gcs", { e: 4, v: 5, m: 6 })["GCS"], "15 / 15 (E4 V5 M6)");
 assert.equal(run("edd", { lmp: Date.UTC(2026, 0, 1) })["Expected date of delivery"], "8 Oct 2026");
+assert.equal(run("egfr-ckd-epi", { scr: 0.7, age: 50, sex: 1 })["eGFR"], "105 mL/min/1.73 m²");
+assert.equal(run("schwartz", { height: 100, scr: 0.5 })["eGFR"], "83 mL/min/1.73 m²");
+assert.equal(
+  run("cockcroft-gault", { age: 60, weight: 70, scr: 1, sex: 0 })["Creatinine clearance"],
+  "78 mL/min",
+);
+assert.equal(run("fena", { una: 40, pna: 140, ucr: 100, pcr: 2 })["FENa"], "0.57 %");
+assert.equal(run("winters", { hco3: 12, paco2: 26 })["Expected PaCO₂"], "24–28 mmHg");
+assert.equal(run("anc", { wbc: 4000, neut: 40, bands: 10 })["ANC"], "2000 cells/µL");
+assert.equal(run("mentzer", { mcv: 65, rbc: 5.5 })["Mentzer index"], "11.8");
+assert.equal(
+  run("child-pugh", { bili: 1, alb: 2, inr: 1, asc: 2, enc: 1 })["Child–Pugh"],
+  "7 (class B)",
+);
+assert.equal(run("meld", { bili: 1, inr: 1, cr: 1, dialysis: 0 })["MELD"], "6");
+assert.equal(
+  run("alvarado", { m: 1, a: 1, n: 1, t: 2, r: 1, e: 1, l: 2, s: 1 })["Alvarado score"],
+  "10 / 10",
+);
+assert.equal(run("bishop", { dil: 2, eff: 2, st: 1, con: 1, pos: 1 })["Bishop score"], "7 / 13");
+assert.equal(run("weech", { months: 6 })["Expected weight"], "7.5 kg");
+assert.equal(
+  run("cha2ds2-vasc", { c: 1, h: 1, age: 2, d: 1, s: 2, v: 1, sc: 1 })["CHA₂DS₂-VASc"],
+  "9 / 9",
+);
+assert.equal(run("curb-65", { c: 1, u: 1, r: 0, b: 0, age: 1 })["CURB-65"], "3 / 5");
+assert.equal(
+  run("aa-gradient", { fio2: 21, pao2: 90, paco2: 40, age: 30 })["A–a gradient"],
+  "10 mmHg",
+);
+assert.equal(run("pf-ratio", { pao2: 80, fio2: 40 })["P/F ratio"], "200");
+assert.equal(
+  run("osmolality", { na: 140, glucose: 90, bun: 14, measured: 300 })["Calculated osmolality"],
+  "290 mOsm/kg",
+);
+assert.match(
+  calculatorById("bmi").compute({ weight: 70, height: 170 })[0].note,
+  /Indian cut-offs: Overweight/,
+);
+assert.ok(calculators.every((item) => item.kind === "score" || item.kind === "formula"));
 assert.equal(new Set(calculators.map((item) => item.id)).size, calculators.length);
 
 // 12. Evidence drafted by the AI is imported as "Needs review" and matched to real sections.
