@@ -18,6 +18,7 @@ const kept = new Set<Block["kind"]>([
   "tree",
   "flow",
   "diagram",
+  "algorithm",
 ]);
 const takeaway = /^\*\*[^*\n].*\*\*[.:]?$/;
 

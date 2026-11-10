@@ -1,12 +1,12 @@
-import { BarChart3, Bookmark, Home, Layers, Timer } from "lucide-react";
+import { BarChart3, Calculator, Home, Layers, Timer } from "lucide-react";
 
-export type Tab = "home" | "test" | "revision" | "saved" | "progress";
+export type Tab = "home" | "test" | "revision" | "saved" | "progress" | "tools";
 
 const tabs: { id: Tab; label: string; href: string; icon: typeof Home }[] = [
   { id: "home", label: "Home", href: "/", icon: Home },
   { id: "test", label: "Mock test", href: "/test", icon: Timer },
   { id: "revision", label: "Revision", href: "/?view=revision", icon: Layers },
-  { id: "saved", label: "Saved", href: "/?view=saved", icon: Bookmark },
+  { id: "tools", label: "Tools", href: "/tools", icon: Calculator },
   { id: "progress", label: "Progress", href: "/progress", icon: BarChart3 },
 ];
 

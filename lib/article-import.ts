@@ -3,6 +3,7 @@ import { articleSchema, type Article } from "./content";
 import { parseBlocks, safeImage } from "./blocks";
 import { parseDiagram } from "./diagram";
 import type { ArticleEvidence } from "./article-evidence";
+import { algorithmIssues } from "./algorithm";
 import { blueprints, detectTopicType } from "./topic-blueprints";
 
 export const articleImportV1 = z.object({
@@ -370,6 +371,7 @@ export function articleReviewFindings(article: Article): NoteFinding[] {
         "flow",
         "tree",
         "case",
+        "algorithm",
         "key",
         "clinical",
         "trap",
@@ -418,6 +420,9 @@ export function articleReviewFindings(article: Article): NoteFinding[] {
     blocks.some((block) => block.kind === "diagram" && parseDiagram(block.text).points.length < 2)
   )
     add("Illustrations", "Labelled diagrams need at least two placed labels for Test me mode.");
+  for (const block of blocks)
+    if (block.kind === "algorithm")
+      for (const issue of algorithmIssues(block.text)) add("Illustrations", "Algorithm: " + issue);
   if (blocks.some((block) => block.kind === "image" && !block.caption?.trim()))
     add(
       "Illustrations",

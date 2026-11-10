@@ -22,6 +22,9 @@ export default function SiteHeader({ viewer, current }: { viewer: ViewerSummary;
         <a href="/test" aria-current={current === "test" ? "page" : undefined}>
           Mock test
         </a>
+        <Link href="/tools" aria-current={current === "tools" ? "page" : undefined}>
+          Calculators
+        </Link>
       </nav>
       <div className="header-actions">
         <ThemeToggle />

@@ -1,6 +1,7 @@
 import { siteUrl } from "@/lib/brand";
 import { publishedLibrary } from "@/lib/server-article";
 import { subjectSlug } from "@/lib/subjects";
+import { calculators } from "@/lib/calculators";
 
 /** Public pages and every approved chapter, for search engines. */
 export async function GET() {
@@ -15,6 +16,8 @@ export async function GET() {
       { path: "/subject/" + slug, lastmod: undefined },
       { path: "/high-yield/" + slug, lastmod: undefined },
     ]),
+    { path: "/tools", lastmod: undefined },
+    ...calculators.map((item) => ({ path: "/tools/" + item.id, lastmod: undefined })),
     { path: "/about", lastmod: undefined },
     { path: "/premium", lastmod: undefined },
     { path: "/test", lastmod: undefined },

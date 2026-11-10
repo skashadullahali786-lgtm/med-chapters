@@ -109,6 +109,8 @@ export function offlineDocument(
         )
         .join("")}</ol></section>`;
     }
+    if (block.kind === "algorithm")
+      return `<div class="tree"><strong>Algorithm</strong>${list(nestedListItems(block.text), "ul")}</div>`;
     if (block.kind === "tree")
       return `<div class="tree">${list(nestedListItems(block.text.replace(/^(\s*)[-*+]\s+/gm, "$1")), "ul")}</div>`;
     if (block.kind === "flow")

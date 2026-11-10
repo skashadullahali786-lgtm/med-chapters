@@ -6233,3 +6233,256 @@ h1 {
 .reading[data-spacing="comfortable"] .compact_high_yield :is(p, ul, ol, table, aside) {
   margin-block: 14px;
 }
+
+/* ---------- Calculators ---------- */
+.tools-page {
+  max-width: 900px;
+}
+.tool-page {
+  max-width: 640px;
+}
+.tools-page h1 {
+  margin-bottom: 6px;
+}
+.tools-page > p.muted {
+  margin: 0 0 18px;
+}
+.calc {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.calc-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.calc-inputs label {
+  display: grid;
+  gap: 5px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.calc-inputs input,
+.calc-inputs select {
+  width: 100%;
+  min-height: 42px;
+  font-size: 16px;
+}
+.calc-results {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 2px solid var(--green);
+  border-radius: var(--radius);
+  background: var(--soft);
+}
+.calc-results p {
+  margin: 0;
+}
+.calc-results > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+.calc-results strong {
+  font-size: 22px;
+}
+.calc-results em {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 13px;
+  font-style: normal;
+  text-align: right;
+}
+.calc-formula {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 14px;
+}
+.calc-formula summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.calc-formula ul {
+  margin: 8px 0 2px;
+  padding-left: 20px;
+  line-height: 1.6;
+}
+.calc-caution {
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 4px solid var(--warning);
+  border-radius: var(--radius-sm);
+  background: var(--warning-bg);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.tool-related {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+/* ---------- Clickable algorithm ---------- */
+.algo {
+  margin: 18px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--green);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.algo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.algo-head strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--green);
+  font-size: 13px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.algo-path {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+.algo-path li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.algo-path strong {
+  color: var(--ink);
+}
+.algo-question > p {
+  margin: 0 0 12px;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.algo-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.algo-options button {
+  min-width: 96px;
+  text-align: center;
+}
+.algo-options button:hover {
+  border-color: var(--green);
+  background: var(--soft);
+}
+.algo-result {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--soft);
+  font-weight: 550;
+  line-height: 1.55;
+}
+.algo-result p {
+  margin: 0 0 4px;
+}
+.algo-controls {
+  display: flex;
+  gap: 16px;
+  margin-top: 12px;
+}
+.algo-controls button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.algo-outline ul {
+  margin: 4px 0 8px;
+  padding-left: 18px;
+  border-left: 2px solid var(--line);
+  list-style: none;
+}
+.algo-outline li {
+  margin: 6px 0;
+}
+.algo-outline-choice {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 650;
+}
+.algo-outline-result {
+  margin: 4px 0;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--soft);
+}
+.algo-outline-result p {
+  margin: 0;
+}
+@media print {
+  .algo-step,
+  .algo-head button {
+    display: none !important;
+  }
+  .algo-whole[hidden] {
+    display: block !important;
+  }
+}
+.labelled-diagram-modes {
+  display: inline-flex;
+  gap: 6px;
+}
+.labelled-diagram-modes button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.labelled-diagram-prompt.naming {
+  display: grid;
+  gap: 8px;
+}
+.labelled-diagram-prompt.naming p {
+  margin: 0;
+}
+.naming-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 6px;
+}
+.naming-options .right {
+  border-color: var(--green);
+  background: var(--soft);
+  opacity: 1;
+}
+.naming-options .wrong {
+  border-color: var(--error);
+  color: var(--error);
+  opacity: 1;
+}
+.labelled-diagram-prompt.naming .primary {
+  justify-self: start;
+}

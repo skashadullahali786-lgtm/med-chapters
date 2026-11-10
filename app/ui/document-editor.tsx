@@ -75,7 +75,10 @@ function EditableField({
           document.execCommand("bold");
           change();
         }
-        if (event.key === "Tab" && (kind === "list" || kind === "ordered" || kind === "tree")) {
+        if (
+          event.key === "Tab" &&
+          (kind === "list" || kind === "ordered" || kind === "tree" || kind === "algorithm")
+        ) {
           event.preventDefault();
           document.execCommand(event.shiftKey ? "outdent" : "indent");
           change();
@@ -337,7 +340,9 @@ const DocumentEditor = forwardRef<DocumentEditorHandle, Props>(function Document
                         ? "Classification tree"
                         : block.kind === "case"
                           ? "Clinical case"
-                          : "List"
+                          : block.kind === "algorithm"
+                            ? "Clickable algorithm"
+                            : "List"
                 } ${index + 1}`,
               )
             )}

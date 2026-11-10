@@ -5,7 +5,7 @@ import { registerHooks } from "node:module";
 registerHooks({
   resolve(specifier, context, nextResolve) {
     const internal =
-      /^\.\/(blocks|content|diagram|article-evidence|topic-blueprints|clinical-case|brand)$/.test(
+      /^\.\/(blocks|content|diagram|article-evidence|topic-blueprints|clinical-case|algorithm|brand)$/.test(
         specifier,
       ) && context.parentURL?.includes("/lib/");
     return nextResolve(internal ? specifier + ".ts" : specifier, context);

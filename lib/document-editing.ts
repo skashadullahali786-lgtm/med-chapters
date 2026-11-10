@@ -33,7 +33,7 @@ function listHtml(items: ListItem[], tag: "ul" | "ol"): string {
 export function editableBlockHtml(block: Block): string {
   if (block.kind === "list" || block.kind === "ordered")
     return listHtml(nestedListItems(block.text), block.kind === "list" ? "ul" : "ol");
-  if (block.kind === "tree")
+  if (block.kind === "tree" || block.kind === "algorithm")
     return listHtml(nestedListItems(block.text.replace(/^(\s*)[-*+]\s+/gm, "$1")), "ul");
   if (block.kind === "flow")
     return `<ol>${block.text
@@ -45,7 +45,7 @@ export function editableBlockHtml(block: Block): string {
       .map((item) => {
         if (item.kind === "heading") return `<h3>${editableInlineHtml(item.text)}</h3>`;
         if (
-          ["table", "image", "flow", "tree", "diagram", "case"].includes(item.kind) ||
+          ["table", "image", "flow", "tree", "diagram", "case", "algorithm"].includes(item.kind) ||
           isCallout(item.kind)
         )
           return "<div>" + escape(serializeBlocks([item])).replace(/\n/g, "<br>") + "</div>";
@@ -92,7 +92,13 @@ function listMarkdown(root: Element, depth = 0): string[] {
   return lines;
 }
 export function editableText(root: HTMLElement, kind: Block["kind"]): string {
-  if (kind === "list" || kind === "ordered" || kind === "flow" || kind === "tree") {
+  if (
+    kind === "list" ||
+    kind === "ordered" ||
+    kind === "flow" ||
+    kind === "tree" ||
+    kind === "algorithm"
+  ) {
     return Array.from(root.childNodes)
       .flatMap((node) =>
         node.nodeType === 1 && ["UL", "OL"].includes((node as Element).tagName)

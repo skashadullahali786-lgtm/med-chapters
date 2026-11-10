@@ -121,7 +121,10 @@ export function readArticlePackage(bytes: Uint8Array) {
   const captionFiles = matches(/(?:^|[_-])visual[_-]captions\.json$/);
   if (retrievalFiles.length > 1 || captionFiles.length > 1)
     throw new Error("Use one retrieval file and one captions file per ZIP.");
-  const reserved = new Set([...retrievalFiles, ...captionFiles].map(([name]) => name));
+  const evidenceFiles = matches(/(?:^|[_-])claim[_-]evidence\.json$/);
+  const reserved = new Set(
+    [...retrievalFiles, ...captionFiles, ...evidenceFiles].map(([name]) => name),
+  );
   const documents = entries.filter(
     ([name]) => /\.(json|md|txt)$/.test(name) && !reserved.has(name),
   );
@@ -196,7 +199,10 @@ export function readArticlePackage(bytes: Uint8Array) {
   });
   if (images.length + commons.length > 12)
     throw new Error("Include up to 12 illustrations per ZIP.");
-  return { source, retrieval: parsedRetrieval.data, images, commons };
+  // Optional evidence rows drafted by the AI; validated and marked "Needs review" on import.
+  const evidenceFile = evidenceFiles[0]?.[1];
+  const evidence: unknown = evidenceFile ? readPackageJson(text(evidenceFile), evidenceFile) : [];
+  return { source, retrieval: parsedRetrieval.data, images, commons, evidence };
 }
 
 export function packageHeadings(body: string) {

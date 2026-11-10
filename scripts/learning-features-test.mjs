@@ -6,7 +6,7 @@ import { registerHooks } from "node:module";
 registerHooks({
   resolve(specifier, context, nextResolve) {
     const internal =
-      /^\.\/(blocks|brand|content|note-format|topic-blueprints|diagram|clinical-case|topic-links|revision-sheet|article-evidence|article-package|commons)$/.test(
+      /^\.\/(blocks|brand|content|note-format|topic-blueprints|diagram|clinical-case|algorithm|topic-links|revision-sheet|article-evidence|article-package|commons)$/.test(
         specifier,
       ) && context.parentURL?.includes("/lib/");
     return nextResolve(internal ? specifier + ".ts" : specifier, context);
@@ -361,6 +361,100 @@ assert.match(
   found[1].credit,
   /^Unknown author · CC BY 4\.0 · commons\.wikimedia\.org\/wiki\/File:Thumb\.svg$/,
 );
+
+// 10. Clickable algorithms: parsing, completeness checks and Markdown round-trip.
+const { parseAlgorithm, algorithmIssues } = await import("../lib/algorithm.ts");
+const algo = [
+  "? Jaundice in the first 24 hours",
+  "  Yes",
+  "    = Pathological: urgent TSB [1]",
+  "    = Blood group and DCT",
+  "  No",
+  "    ? Conjugated bilirubin raised",
+  "      Yes",
+  "        = Evaluate cholestasis",
+  "      No",
+  "        = Plot on the hour-specific chart",
+].join("\n");
+const tree = parseAlgorithm(algo);
+assert.equal(tree.kind, "question");
+assert.deepEqual(
+  tree.options.map((option) => option.label),
+  ["Yes", "No"],
+);
+assert.equal(tree.options[0].next.text, "Pathological: urgent TSB [1]\nBlood group and DCT");
+assert.equal(tree.options[1].next.options[1].next.text, "Plot on the hour-specific chart");
+assert.deepEqual(algorithmIssues(algo), []);
+assert.ok(algorithmIssues("? Only one\n  Yes\n    = Done").length >= 1);
+assert.ok(
+  algorithmIssues("? Dangling\n  Yes\n  No\n    = End").some((m) => m.includes("leads nowhere")),
+);
+assert.ok(algorithmIssues("Not an algorithm").length === 1);
+const algoBody = "## 1. Approach\n\n```algorithm\n" + algo + "\n```";
+const algoBlocks = parseBlocks(algoBody);
+assert.equal(algoBlocks[1].kind, "algorithm");
+assert.equal(algoBlocks[1].text, algo);
+assert.equal(serializeBlocks(algoBlocks), algoBody);
+assert.match(revisionNoteFormat, /```algorithm/);
+
+// 11. Calculators: standard formulas give the textbook answers.
+const { calculators, calculatorById } = await import("../lib/calculators.ts");
+const run = (id, values) =>
+  Object.fromEntries(
+    calculatorById(id)
+      .compute(values)
+      .map((r) => [r.label, r.value]),
+  );
+assert.equal(run("maintenance-fluids", { weight: 25 })["Daily maintenance"], "1600 mL/day");
+assert.equal(run("maintenance-fluids", { weight: 25 })["Hourly rate (4-2-1 rule)"], "65 mL/h");
+assert.equal(run("maintenance-fluids", { weight: 8 })["Daily maintenance"], "800 mL/day");
+assert.equal(run("parkland", { weight: 70, tbsa: 30 })["Total in first 24 hours"], "8400 mL");
+assert.equal(
+  run("parkland", { weight: 70, tbsa: 30 })["First 8 hours (from time of burn)"],
+  "4200 mL",
+);
+assert.equal(run("anion-gap", { na: 140, cl: 100, hco3: 10, albumin: 2 })["Anion gap"], "30 mEq/L");
+assert.equal(
+  run("anion-gap", { na: 140, cl: 100, hco3: 10, albumin: 2 })["Albumin-corrected anion gap"],
+  "35 mEq/L",
+);
+assert.equal(run("corrected-calcium", { ca: 7.5, albumin: 2 })["Corrected calcium"], "9.1 mg/dL");
+assert.equal(run("corrected-sodium", { na: 130, glucose: 600 })["Corrected sodium"], "138 mEq/L");
+assert.equal(run("bsa", { weight: 70, height: 170 })["Body surface area"], "1.82 m²");
+assert.equal(run("bmi", { weight: 70, height: 170 })["BMI"], "24.2 kg/m²");
+assert.equal(run("qtc", { qt: 400, hr: 60 })["QTc (Bazett)"], "400 ms");
+assert.equal(run("ett-size", { age: 4 })["Uncuffed tube"], "5 mm ID");
+assert.equal(run("ett-size", { age: 4 })["Oral depth at lips"], "14 cm");
+assert.equal(
+  run("dehydration-deficit", { weight: 10, percent: 10 })["Estimated deficit"],
+  "1000 mL",
+);
+assert.equal(run("apgar", { a: 1, p: 2, g: 2, t: 2, r: 2 })["APGAR score"], "9 / 10");
+assert.equal(run("gcs", { e: 4, v: 5, m: 6 })["GCS"], "15 / 15 (E4 V5 M6)");
+assert.equal(run("edd", { lmp: Date.UTC(2026, 0, 1) })["Expected date of delivery"], "8 Oct 2026");
+assert.equal(new Set(calculators.map((item) => item.id)).size, calculators.length);
+
+// 12. Evidence drafted by the AI is imported as "Needs review" and matched to real sections.
+const { draftedEvidence } = await import("../lib/article-evidence.ts");
+const draftedRows = draftedEvidence(
+  JSON.stringify({
+    schemaVersion: 1,
+    article: {},
+    evidence: [
+      { claim: "Section: Management", source: "Nelson", locator: "p. 12", status: "Verified" },
+      { claim: "Section: management", source: "dup", locator: "" },
+      { claim: "", source: "x" },
+      "junk",
+    ],
+  }),
+  undefined,
+  ["4. Management"],
+);
+assert.deepEqual(draftedRows, [
+  { claim: "Section: 4. Management", source: "Nelson", locator: "p. 12", status: "Needs review" },
+]);
+assert.deepEqual(draftedEvidence("# plain markdown"), []);
+assert.equal(draftedEvidence("", [{ claim: "Section: Summary" }])[0].status, "Needs review");
 
 console.log(
   "Learning features: image credits, labelled diagrams, clinical cases, case-linked MCQs, chapter connections, revision sheet, offline export, ZIP image credits, Commons licence filtering and advisories passed.",

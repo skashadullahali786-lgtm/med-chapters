@@ -16,10 +16,11 @@ export const visualLabels = {
   tree: "Classification tree",
   diagram: "Labelled diagram",
   case: "Clinical case",
+  algorithm: "Clickable algorithm",
 } as const;
 
 /** Fenced blocks with structured text: labelled diagrams and stepwise clinical cases. */
-export const fencedKinds = ["flow", "tree", "diagram", "case"] as const;
+export const fencedKinds = ["flow", "tree", "diagram", "case", "algorithm"] as const;
 export type FencedKind = (typeof fencedKinds)[number];
 
 export type BlockKind =
@@ -81,7 +82,7 @@ export function parseBlocks(body: string): Block[] {
       blocks.push({ id, kind: callout[1].toLowerCase() as CalloutKind, text: content.join("\n") });
       continue;
     }
-    const visual = /^```(flow|tree|diagram|case)/.exec(line);
+    const visual = /^```(flow|tree|diagram|case|algorithm)/.exec(line);
     if (visual) {
       const kind = visual[1] as FencedKind;
       const steps: string[] = [];
@@ -92,7 +93,11 @@ export function parseBlocks(body: string): Block[] {
         if (kind === "case") steps.push(lines[i].trimEnd());
         else if (lines[i].trim())
           steps.push(
-            kind === "tree" ? lines[i].trimEnd() : kind === "diagram" ? lines[i].trim() : lines[i],
+            kind === "tree" || kind === "algorithm"
+              ? lines[i].trimEnd()
+              : kind === "diagram"
+                ? lines[i].trim()
+                : lines[i],
           );
         i++;
         visible++;
@@ -159,7 +164,9 @@ export function parseBlocks(body: string): Block[] {
     while (
       i < lines.length &&
       lines[i].trim() &&
-      !/^(#{1,3}\s|\s*[-*+]\s|\s*\d+\.\s|\||!\[|```(?:flow|tree|diagram|case))/.test(lines[i]) &&
+      !/^(#{1,3}\s|\s*[-*+]\s|\s*\d+\.\s|\||!\[|```(?:flow|tree|diagram|case|algorithm))/.test(
+        lines[i],
+      ) &&
       !calloutStart.test(lines[i])
     ) {
       text.push(lines[i]);
@@ -229,7 +236,8 @@ export function safeLink(source: string) {
   return (
     /^https:\/\//.test(source) ||
     /^#[-a-zA-Z0-9]+$/.test(source) ||
-    /^\/topic\/[a-z0-9-]+$/.test(source)
+    /^\/topic\/[a-z0-9-]+$/.test(source) ||
+    /^\/tools\/[a-z0-9-]+$/.test(source)
   );
 }
 

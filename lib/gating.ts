@@ -25,7 +25,7 @@ const clip = (text: string, length: number) =>
 
 export type GatedArticle = Article & { lock?: ChapterLock };
 
-const fenceStart = /^```(flow|tree|diagram|case)\b/;
+const fenceStart = /^```(flow|tree|diagram|case|algorithm)\b/;
 
 /**
  * Removes what the tier may not see, on the server, so hidden content never reaches the browser.

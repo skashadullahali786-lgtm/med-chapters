@@ -304,6 +304,7 @@ export default function Workspace({
               </button>
             ))}
           <a href="/test">Mock test</a>
+          <Link href="/tools">Calculators</Link>
         </nav>
         <div className="header-actions">
           <button

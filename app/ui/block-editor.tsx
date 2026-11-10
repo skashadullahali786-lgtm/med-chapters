@@ -92,9 +92,11 @@ export default function BlockEditor({
             ? "Main concept\n  Type 1\n    Feature\n  Type 2"
             : kind === "diagram"
               ? "image: \ncaption: "
-              : kind === "case"
-                ? "A short patient scenario with the key history, examination and results.\n\n? What is the most likely diagnosis?\n= Answer with reasoning [1]\n\n? What is the next step?\n= Answer with reasoning"
-                : "");
+              : kind === "algorithm"
+                ? "? First decision\n  Yes\n    = Outcome and next step [1]\n  No\n    ? Second decision\n      Yes\n        = Outcome\n      No\n        = Outcome"
+                : kind === "case"
+                  ? "A short patient scenario with the key history, examination and results.\n\n? What is the most likely diagnosis?\n= Answer with reasoning [1]\n\n? What is the next step?\n= Answer with reasoning"
+                  : "");
     const id = crypto.randomUUID();
     const active = currentBlocks.current.findIndex((block) => block.id === focused.current?.id);
     const at = active < 0 ? currentBlocks.current.length : active + 1;
@@ -373,6 +375,7 @@ export default function BlockEditor({
                   "tree",
                   "diagram",
                   "case",
+                  "algorithm",
                   "key",
                   "pearl",
                   "clinical",
@@ -664,6 +667,7 @@ export default function BlockEditor({
                   "tree",
                   "diagram",
                   "case",
+                  "algorithm",
                   "key",
                   "pearl",
                   "clinical",

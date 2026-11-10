@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Crown, LogOut, UserRound } from "lucide-react";
 import type { ViewerSummary } from "../viewer";
+import Link from "./plain-link";
 
 /** Header account control: sign in for visitors, plan and sign out for readers. */
 export default function AccountMenu({ viewer }: { viewer: ViewerSummary }) {
@@ -56,6 +57,9 @@ export default function AccountMenu({ viewer }: { viewer: ViewerSummary }) {
         <a className="secondary" href="/progress">
           Your progress
         </a>
+        <Link className="secondary" href="/?view=saved">
+          Saved chapters
+        </Link>
         {!premium && (
           <a className="primary" href="/premium">
             <Crown size={15} aria-hidden="true" /> Go Premium

@@ -24,6 +24,7 @@ import {
 import NoteImage from "./note-image";
 import LabelledDiagram from "./labelled-diagram";
 import { parseCase } from "@/lib/clinical-case";
+import AlgorithmPlayer from "./algorithm-player";
 import { noteSections } from "@/lib/note-sections";
 
 type Props = {
@@ -274,7 +275,9 @@ export default function RichContent({
           )}
         </section>
       );
-    } else if (block.kind === "diagram")
+    } else if (block.kind === "algorithm")
+      content = <AlgorithmPlayer text={block.text} inline={inline} />;
+    else if (block.kind === "diagram")
       content = <LabelledDiagram text={block.text} inline={inline} />;
     else if (block.kind === "tree")
       content = (

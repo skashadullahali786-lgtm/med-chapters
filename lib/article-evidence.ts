@@ -56,3 +56,53 @@ export const sourceRetrievalSchema = z
   .max(30);
 
 export type SourceRetrieval = z.infer<typeof sourceRetrievalSchema>;
+
+/**
+ * Evidence rows drafted by the AI alongside a chapter: a top-level "evidence" array in the
+ * pasted JSON (or the med-chapters metadata block), or a claim_evidence.json in a ZIP.
+ * Every row arrives as "Needs review": only a doctor marks a claim Verified.
+ */
+export function draftedEvidence(
+  raw: string,
+  packaged?: unknown,
+  /** The chapter's real section names, so "Section: Management" still matches "4. Management". */
+  sections: string[] = [],
+): ArticleEvidence {
+  const plain = (name: string) =>
+    name
+      .replace(/^\d+[.)]\s*/, "")
+      .trim()
+      .toLowerCase();
+  const known = new Map(sections.map((name) => [plain(name), name]));
+  const claimText = (claim: string) => {
+    const section = /^Section:\s*(.+)$/i.exec(claim);
+    return section ? "Section: " + (known.get(plain(section[1])) ?? section[1].trim()) : claim;
+  };
+  let list: unknown = packaged;
+  if (!Array.isArray(list)) {
+    const text = raw.trim();
+    const fenced = /^```(?:json|med-chapters)?\s*\n([\s\S]*?)\n```/i.exec(text);
+    try {
+      const value = JSON.parse(fenced?.[1] ?? text) as { evidence?: unknown };
+      list = value?.evidence;
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(list)) return [];
+  const text = (value: unknown, max: number) =>
+    typeof value === "string" ? value.trim().slice(0, max) : "";
+  const seen = new Set<string>();
+  return list
+    .map((entry) => {
+      const row = (entry ?? {}) as Record<string, unknown>;
+      return {
+        claim: claimText(text(row.claim, 1000)),
+        source: text(row.source, 500),
+        locator: text(row.locator, 500),
+        status: "Needs review" as const,
+      };
+    })
+    .filter((row) => row.claim && !seen.has(row.claim) && !!seen.add(row.claim))
+    .slice(0, 60);
+}
