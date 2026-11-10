@@ -28,17 +28,16 @@ export function offlineDocument(
 ) {
   const h = escapeHtml;
   function inline(text: string): string {
+    // Citation marks are left out of the text; the sources are listed under References.
     return text
+      .replace(/[ \t]*\[\d+(?:\s*[,–-]\s*\d+)*\](?!\()/g, "")
       .split(
-        /(\[\[[a-z0-9-]+(?:\|[^\]\n]{1,80})?\]\]|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\)|\[\d+\])/g,
+        /(\[\[[a-z0-9-]+(?:\|[^\]\n]{1,80})?\]\]|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g,
       )
       .map((part) => {
         // Offline files cannot follow site links; show the topic label as text.
         const topic = /^\[\[([a-z0-9-]+)(?:\|([^\]\n]+))?\]\]$/.exec(part);
         if (topic) return `<em>${h(topic[2]?.trim() || topic[1].replace(/-/g, " "))}</em>`;
-        const citation = /^\[(\d+)\]$/.exec(part);
-        if (citation && Number(citation[1]) > 0 && Number(citation[1]) <= article.references.length)
-          return `<a href="#reference-${Number(citation[1])}">${h(part)}</a>`;
         const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
         if (link && safeLink(link[2]) && !link[2].startsWith("/"))
           return `<a href="${h(link[2])}">${h(link[1])}</a>`;

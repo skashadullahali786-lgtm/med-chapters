@@ -90,31 +90,15 @@ export function Inline({
   return (
     <>
       {text
-        // Citations sit right after the word they support, so focus mode can hide them cleanly.
-        .replace(/[ \t]+(?=\[\d+\](?!\())/g, "")
+        // Readers see clean text: citation marks like [1] or [1, 2] stay in the source for
+        // review, and the sources are listed once under References.
+        .replace(/[ \t]*\[\d+(?:\s*[,–-]\s*\d+)*\](?!\()/g, "")
         .split(
-          /(\[\[[a-z0-9-]+(?:\|[^\]\n]{1,80})?\]\]|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\)|\[\d+\])/g,
+          /(\[\[[a-z0-9-]+(?:\|[^\]\n]{1,80})?\]\]|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g,
         )
         .map((part, index) => {
           const topic = /^\[\[([a-z0-9]+(?:-[a-z0-9]+)*)(?:\|([^\]\n]+))?\]\]$/.exec(part);
           if (topic) return <TopicLink key={index} slug={topic[1]} label={topic[2]?.trim()} />;
-          const citation = /^\[(\d+)\]$/.exec(part);
-          if (citation) {
-            const n = Number(citation[1]);
-            return n > 0 && n <= references ? (
-              <a
-                className="inline-citation"
-                key={index}
-                href={"#reference-" + n}
-                aria-label={"Reference " + n}
-                onClick={(event) => onCite?.(event, "reference-" + n)}
-              >
-                {n}
-              </a>
-            ) : (
-              part
-            );
-          }
           const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
           if (link && safeLink(link[2]))
             return (

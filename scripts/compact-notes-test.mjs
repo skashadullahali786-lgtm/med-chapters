@@ -63,10 +63,8 @@ const html = offlineDocument(article);
 assert.match(html, /<h3>Comparison<\/h3>/);
 assert.match(html, /<table><thead><tr><th>Feature<\/th><th>Finding<\/th>/);
 assert.match(html, /<td><strong>Round<\/strong><\/td>/);
-assert.match(
-  html,
-  /<li><strong>Parent<\/strong> <a href="#reference-1">\[1\]<\/a><ul><li>Child<ul><li>Grandchild/,
-);
+assert.match(html, /<li><strong>Parent<\/strong><ul><li>Child<ul><li>Grandchild/);
+assert.doesNotMatch(html, /\[1\]|href="#reference-1"/);
 assert.match(html, /<aside><strong>High-Yield Pearl<\/strong>/);
 assert.match(html, /<aside><strong>Clinical Correlation<\/strong>/);
 assert.match(html, /<aside><strong>Exam Trap<\/strong>/);

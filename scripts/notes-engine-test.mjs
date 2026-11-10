@@ -121,18 +121,20 @@ const html = renderToStaticMarkup(
 );
 assert.match(html, /<details class="note-section" open="">/);
 assert.match(html, /<h2 data-section="true" id="section-1">1\. Core concept/);
-assert.match(html, /<ul><li><strong>Parent<\/strong><a[^>]*>1<\/a><ul><li>Child/);
+// Readers see no citation marks in the text; the sources are listed under References.
+assert.match(html, /<ul><li><strong>Parent<\/strong><ul><li>Child/);
+assert.doesNotMatch(html, /inline-citation|\[1\]/);
 assert.match(html, /<th scope="col">Feature/);
 assert.match(html, /Left \| right/);
 assert.match(html, /tabindex="0"/);
 assert.match(html, /<details class="note-explanation">/);
 assert.match(html, /Preserve this qualification/);
-assert.match(html, /href="#reference-1"/);
+assert.doesNotMatch(html, /href="#reference-1"/);
 assert.match(
   renderToStaticMarkup(
     React.createElement(RichContent, { body: "- **Key fact [1]**", references: 1 }),
   ),
-  /<strong>Key fact<a/,
+  /<strong>Key fact<\/strong>/,
 );
 const detailed = renderToStaticMarkup(
   React.createElement(RichContent, {
