@@ -380,10 +380,7 @@ export function articleReviewFindings(article: Article): NoteFinding[] {
         "ordered",
         "paragraph",
         "table",
-        "flow",
-        "tree",
         "case",
-        "algorithm",
         "key",
         "clinical",
         "trap",
@@ -403,6 +400,18 @@ export function articleReviewFindings(article: Article): NoteFinding[] {
     add(
       "References",
       `${uncited.length} line${uncited.length === 1 ? "" : "s"} with a dose, number, cut-off, criterion or "of choice" claim ${uncited.length === 1 ? "has" : "have"} no citation. Add the [n] marker so the reviewer can check it.`,
+    );
+  // Mind maps, flowcharts, trees, algorithms and diagrams carry no citation marks.
+  if (
+    blocks.some(
+      (block) =>
+        ["flow", "tree", "algorithm", "diagram"].includes(block.kind) &&
+        /\[\d+(?:\s*[,–-]\s*\d+)*\](?!\()/.test(block.text),
+    )
+  )
+    add(
+      "References",
+      "Remove citation marks from trees, flowcharts, algorithms and diagrams; cite the matching bullet in the section instead.",
     );
   const clinicalLines = priorityClinicalClaims(article).length;
   if (clinicalLines)

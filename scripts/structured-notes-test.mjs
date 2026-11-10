@@ -155,6 +155,12 @@ const uncitedDose = articleReviewFindings({
 }).map((finding) => finding.message);
 assert(uncitedDose.some((message) => message.startsWith("1 line with a dose")));
 assert.match(revisionNoteFormat, /Cite selectively/);
+assert.match(revisionNoteFormat, /Never put citation marks/);
+const citedTree = articleReviewFindings({
+  ...seed,
+  body: "## 2. Classification\n- Types are listed below [1]\n\n```tree\n- Root [1]\n  - Child\n```",
+}).map((finding) => finding.message);
+assert(citedTree.some((message) => message.startsWith("Remove citation marks from trees")));
 
 console.log(
   "Structured notes: tree and callout round-trips, editor and offline rendering, topic blueprints, prompt rules and advisories passed.",
