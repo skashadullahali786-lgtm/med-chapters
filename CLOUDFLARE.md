@@ -55,8 +55,11 @@ Passwords are stored as PBKDF2-SHA256 hashes; 8 wrong passwords lock the email f
 
 Go-live (owner's approval for each step):
 
-1. Back up (`npm run backup`), then apply `drizzle/0005_reader_passwords.sql`:
-   `npx wrangler d1 migrations apply med-chapters --remote` (adds the `reader_passwords` table only).
+1. Back up (`npm run backup`), then run only the new file on the live database (production does
+   not track migrations, so do not use `migrations apply`):
+   `npx wrangler d1 execute med-chapters --remote --file drizzle/0005_reader_passwords.sql`
+   (CREATE TABLE IF NOT EXISTS `reader_passwords`; nothing else changes). If Wrangler cannot write
+   its logs, prefix the command with `WRANGLER_LOG_PATH="$PWD/.wrangler/logs"`.
 2. Create a free Resend account, add and verify the domain `medchapters.in` (Resend shows the DNS
    records to add in Cloudflare DNS), and create an API key.
 3. `npx wrangler secret put RESEND_API_KEY --config dist/server/wrangler.direct.json` and
