@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { articleSchema, type Article } from "./content";
-import { parseBlocks, safeImage } from "./blocks";
+import { parseBlocks, safeImage, tileImages } from "./blocks";
 import { parseDiagram } from "./diagram";
 import type { ArticleEvidence } from "./article-evidence";
 import { algorithmIssues } from "./algorithm";
@@ -434,7 +434,8 @@ export function articleReviewFindings(article: Article): NoteFinding[] {
   if (
     blocks.some(
       (block) =>
-        (block.kind === "image" && safeImage(block.source) && !block.credit?.trim()) ||
+        (block.kind === "image" &&
+          tileImages(block).some((item) => safeImage(item.source) && !item.credit?.trim())) ||
         (block.kind === "diagram" && !parseDiagram(block.text).credit.trim()),
     )
   )
@@ -449,7 +450,7 @@ export function articleReviewFindings(article: Article): NoteFinding[] {
   for (const block of blocks)
     if (block.kind === "algorithm")
       for (const issue of algorithmIssues(block.text)) add("Illustrations", "Algorithm: " + issue);
-  if (blocks.some((block) => block.kind === "image" && !block.caption?.trim()))
+  if (blocks.some((block) => tileImages(block).some((item) => !item.caption.trim())))
     add(
       "Illustrations",
       "Add descriptive alt text and check image labels, placement and reuse rights.",

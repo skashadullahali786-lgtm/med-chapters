@@ -34,7 +34,32 @@ export type Block = {
   caption?: string;
   /** Image source and licence, e.g. "Original illustration" or "Wikimedia Commons · CC BY 4.0". */
   credit?: string;
+  /** More photos shown in the same image tile (consecutive image lines in the Markdown). */
+  extra?: ImageItem[];
   anchor?: string;
+};
+export type ImageItem = { source: string; caption: string; credit?: string };
+const imageLine = /^!\[([^\]]*)\]\((\S*?)(?:\s+"([^"]*)")?\)$/;
+const imageItem = (match: RegExpExecArray): ImageItem => ({
+  source: match[2],
+  caption: match[1],
+  ...(match[3]?.trim() ? { credit: match[3].trim() } : {}),
+});
+/** Every photo in an image tile, first one included. */
+export function tileImages(block: Block): ImageItem[] {
+  if (block.kind !== "image") return [];
+  return [
+    {
+      source: block.source || "",
+      caption: block.caption || "",
+      ...(block.credit ? { credit: block.credit } : {}),
+    },
+    ...(block.extra ?? []),
+  ];
+}
+const imageMarkdown = (item: ImageItem) => {
+  const credit = (item.credit || "").replace(/["\n]/g, "").trim();
+  return `![${(item.caption || "").replace(/[\]\n]/g, "")}](${item.source || ""}${credit ? ` "${credit}"` : ""})`;
 };
 export function parseBlocks(body: string): Block[] {
   const lines = body.replace(/\r/g, "").split("\n");
@@ -49,7 +74,7 @@ export function parseBlocks(body: string): Block[] {
     const id = "block-" + blocks.length;
     const anchor = "section-" + visible;
     const heading = /^(#{1,3})\s+(.+)$/.exec(line);
-    const image = /^!\[([^\]]*)\]\((\S*?)(?:\s+"([^"]*)")?\)$/.exec(line.trim());
+    const image = imageLine.exec(line.trim());
     if (heading) {
       blocks.push({ id, kind: "heading", text: heading[2], level: heading[1].length, anchor });
       i++;
@@ -57,6 +82,13 @@ export function parseBlocks(body: string): Block[] {
       continue;
     }
     if (image) {
+      // Image lines with no blank line between them form one tile of several photos.
+      const extra: ImageItem[] = [];
+      let next: RegExpExecArray | null;
+      while (i + 1 < lines.length && (next = imageLine.exec(lines[i + 1].trim()))) {
+        extra.push(imageItem(next));
+        i++;
+      }
       blocks.push({
         id,
         kind: "image",
@@ -64,6 +96,7 @@ export function parseBlocks(body: string): Block[] {
         source: image[2],
         caption: image[1],
         ...(image[3]?.trim() ? { credit: image[3].trim() } : {}),
+        ...(extra.length ? { extra } : {}),
       });
       i++;
       visible++;
@@ -216,10 +249,7 @@ export function serializeBlocks(blocks: Block[]) {
           ...rows.slice(1).map(format),
         ].join("\n");
       }
-      if (block.kind === "image") {
-        const credit = (block.credit || "").replace(/["\n]/g, "").trim();
-        return `![${(block.caption || "").replace(/[\]\n]/g, "")}](${block.source || ""}${credit ? ` "${credit}"` : ""})`;
-      }
+      if (block.kind === "image") return tileImages(block).map(imageMarkdown).join("\n");
       if ((fencedKinds as readonly string[]).includes(block.kind))
         return "```" + block.kind + "\n" + block.text + "\n```";
       return block.text;

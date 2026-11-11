@@ -19,6 +19,7 @@ import {
   visualLabels,
   type Block,
   type BlockKind,
+  type ImageItem,
 } from "@/lib/blocks";
 import { request, message } from "@/lib/client";
 import type { Article } from "@/lib/content";
@@ -196,6 +197,93 @@ export default function BlockEditor({
       setUploading("");
     }
   }
+  /** Extra photos in the same tile: readers swipe through them together. */
+  async function addPhotos(block: Block, files: FileList | null) {
+    if (!files?.length) return;
+    setUploading(block.id + ":more");
+    try {
+      const added: ImageItem[] = [];
+      for (const file of [...files].slice(0, 10)) {
+        const url = await uploadMedia(file);
+        if (url) added.push({ source: url, caption: "", credit: block.credit || "" });
+      }
+      const current = currentBlocks.current.find((item) => item.id === block.id);
+      if (added.length && current)
+        update(block.id, { extra: [...(current.extra ?? []), ...added] });
+    } finally {
+      setUploading("");
+    }
+  }
+  function setExtra(block: Block, index: number, patch: Partial<ImageItem> | null) {
+    const extra = [...(block.extra ?? [])];
+    if (patch) extra[index] = { ...extra[index], ...patch };
+    else extra.splice(index, 1);
+    update(block.id, { extra });
+  }
+  const morePhotos = (block: Block) =>
+    safeImage(block.source) ? (
+      <div className="tile-photos">
+        <strong>More photos in this tile</strong>
+        {(block.extra ?? []).map((item, index) => (
+          <div className="tile-photo" key={item.source + index}>
+            {safeImage(item.source) && <img src={item.source} alt={item.caption || ""} />}
+            <label>
+              Caption
+              <input
+                value={item.caption}
+                onChange={(event) => setExtra(block, index, { caption: event.target.value })}
+              />
+            </label>
+            <label>
+              Source and licence
+              <input
+                value={item.credit || ""}
+                placeholder="e.g. Original illustration"
+                onChange={(event) => setExtra(block, index, { credit: event.target.value })}
+              />
+            </label>
+            <button
+              type="button"
+              className="secondary"
+              disabled={disabled}
+              onClick={() => setExtra(block, index, null)}
+            >
+              Remove photo
+            </button>
+          </div>
+        ))}
+        <label>
+          Add photos (you can pick several)
+          <input
+            type="file"
+            multiple
+            accept="image/png,image/jpeg,image/webp"
+            disabled={disabled || !permissions[block.id] || uploading === block.id + ":more"}
+            onChange={(event) => {
+              void addPhotos(block, event.target.files);
+              event.target.value = "";
+            }}
+          />
+        </label>
+        {!permissions[block.id] && (
+          <small className="muted">Tick “Original or licensed illustration” above to upload.</small>
+        )}
+        {uploading === block.id + ":more" && <p role="status">Uploading photos…</p>}
+        <FreeImageSearch
+          initialQuery={block.caption || ""}
+          disabled={disabled}
+          notify={notify}
+          onPick={(image) =>
+            update(block.id, {
+              extra: [
+                ...(block.extra ?? []),
+                { source: image.url, caption: image.caption, credit: image.credit },
+              ],
+            })
+          }
+        />
+      </div>
+    ) : null;
   const diagramEditor = (block: Block) => (
     <DiagramEditor
       text={block.text}
@@ -310,7 +398,13 @@ export default function BlockEditor({
                   {safeImage(block.source) && (
                     <img src={block.source} alt={block.caption || "Illustration"} />
                   )}
-                  {block.caption && <figcaption>{block.caption}</figcaption>}
+                  {block.caption && (
+                    <figcaption>
+                      {block.caption}
+                      {!!block.extra?.length &&
+                        ` · +${block.extra.length} more photo${block.extra.length === 1 ? "" : "s"}`}
+                    </figcaption>
+                  )}
                   <details open={!safeImage(block.source)}>
                     <summary>{safeImage(block.source) ? "Edit photo" : "Add photo"}</summary>
                     <label>
@@ -360,6 +454,7 @@ export default function BlockEditor({
                       />
                     </label>
                     {uploading === block.id && <p role="status">Uploading…</p>}
+                    {morePhotos(block)}
                   </details>
                 </figure>
               )
@@ -572,6 +667,7 @@ export default function BlockEditor({
                     />
                   </label>
                   {uploading === block.id && <p role="status">Uploading…</p>}
+                  {morePhotos(block)}
                 </div>
               ) : block.kind === "flow" ? (
                 <div>

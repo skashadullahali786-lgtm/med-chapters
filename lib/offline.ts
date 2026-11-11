@@ -10,6 +10,7 @@ import {
   calloutLabels,
   safeImage,
   safeLink,
+  tileImages,
   type ListItem,
 } from "./blocks";
 export const escapeHtml = (text: string) =>
@@ -118,12 +119,15 @@ export function offlineDocument(
         .map((item) => `<li>${inline(item)}</li>`)
         .join("")}</ol>`;
     if (block.kind === "image")
-      return (
-        image(
-          images[block.source || ""] || "",
-          [block.caption || "Illustration", block.credit].filter(Boolean).join(" · "),
-        ) || `<p>${h(block.caption || "Image unavailable")}</p>`
-      );
+      return tileImages(block)
+        .map(
+          (item) =>
+            image(
+              images[item.source] || "",
+              [item.caption || "Illustration", item.credit].filter(Boolean).join(" · "),
+            ) || `<p>${h(item.caption || "Image unavailable")}</p>`,
+        )
+        .join("");
     return `<p>${inline(block.text)}</p>`;
   }
   const body = blocks
@@ -142,8 +146,8 @@ export async function downloadNotes(article: Article, svg?: SVGSVGElement | null
   const sources = [
     ...new Set(
       parseBlocks(article.body).flatMap((block) =>
-        block.kind === "image" && safeImage(block.source)
-          ? [block.source!]
+        block.kind === "image"
+          ? tileImages(block).flatMap((item) => (safeImage(item.source) ? [item.source] : []))
           : block.kind === "diagram" && safeImage(parseDiagram(block.text).image)
             ? [parseDiagram(block.text).image]
             : [],

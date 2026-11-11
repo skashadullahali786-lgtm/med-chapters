@@ -30,7 +30,8 @@ import TopicNavigation, { libraryPath } from "./topic-navigation";
 import RichContent, { Inline, TopicTitles } from "./rich-content";
 import { topicConnections } from "@/lib/topic-links";
 import ReadingControls from "./reading-controls";
-import { parseBlocks, rapidRecallPlacement } from "@/lib/blocks";
+import { parseBlocks, rapidRecallPlacement, safeImage, tileImages } from "@/lib/blocks";
+import { openPhotoTile, photoTileId } from "./photo-tile";
 import { saveReadingPosition } from "@/lib/reading-position";
 import { downloadNotes } from "@/lib/offline";
 import { useMediaQuery, useStoredValue, writeStoredValue } from "@/lib/client-state";
@@ -270,6 +271,13 @@ export default function ArticleReader({
   // The High-yield/Detailed switch only matters when the chapter has "Detailed explanation" boxes.
   const hasDetail = /^>\s*\[!DETAIL\]\s*$/im.test(article.body);
   const headings = noteBlocks.filter((block) => block.kind === "heading");
+  // Every photo in the chapter, for the gallery under Contents.
+  const gallery = noteBlocks.flatMap((block) => {
+    const images = tileImages(block);
+    return images
+      .filter((item) => safeImage(item.source))
+      .map((item) => ({ ...item, tile: photoTileId(images) }));
+  });
   const recallAfter = article.pearls.length > 0 ? rapidRecallPlacement(noteBlocks) : -1;
   const topicTitles = useMemo(
     () => new Map((library ?? []).map((item) => [item.slug, item.title])),
@@ -1075,6 +1083,29 @@ export default function ArticleReader({
               </a>
             )}
           </nav>
+          {gallery.length > 0 && (
+            <section className="outline-photos" aria-label="Photos in this chapter">
+              <h2>
+                Photos <span>{gallery.length}</span>
+              </h2>
+              <div>
+                {gallery.map((item, index) => (
+                  <button
+                    type="button"
+                    key={item.source + index}
+                    title={item.caption}
+                    aria-label={"Show photo: " + (item.caption || "illustration")}
+                    onClick={() => {
+                      if (mode !== "notes") setMode("notes");
+                      requestAnimationFrame(() => openPhotoTile(item.tile));
+                    }}
+                  >
+                    <img src={item.source} alt="" loading="lazy" />
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
         </details>
       </div>
     </TopicTitles.Provider>

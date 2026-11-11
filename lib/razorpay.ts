@@ -61,3 +61,43 @@ export function extendPremium(
   end.setUTCMonth(end.getUTCMonth() + months);
   return end.toISOString();
 }
+
+/** Premium end date after taking back a refunded pass; null when nothing is left. */
+export function shortenPremium(
+  currentUntil: string | null | undefined,
+  months: number,
+  now = new Date(),
+) {
+  if (!currentUntil) return null;
+  const end = new Date(currentUntil);
+  end.setUTCMonth(end.getUTCMonth() - months);
+  return end.getTime() > now.getTime() ? end.toISOString() : null;
+}
+
+type RefundEvent = {
+  event?: string;
+  payload?: {
+    payment?: {
+      entity?: { id?: string; amount?: number; amount_refunded?: number; refund_status?: string };
+    };
+    refund?: { entity?: { payment_id?: string; amount?: number } };
+  };
+};
+
+/**
+ * The payment a webhook says was refunded in full, or null. Partial refunds keep Premium
+ * (an editor can still cancel it on the Members page).
+ */
+export function fullyRefundedPayment(event: RefundEvent, paidAmount?: (id: string) => number) {
+  if (!["payment.refunded", "refund.processed", "refund.created"].includes(event.event ?? ""))
+    return null;
+  const payment = event.payload?.payment?.entity;
+  const refund = event.payload?.refund?.entity;
+  const id = payment?.id ?? refund?.payment_id;
+  if (!id) return null;
+  if (payment?.refund_status === "full") return id;
+  if (payment?.amount && (payment.amount_refunded ?? 0) >= payment.amount) return id;
+  const paid = paidAmount?.(id);
+  if (paid && (refund?.amount ?? 0) >= paid) return id;
+  return null;
+}

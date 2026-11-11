@@ -44,3 +44,44 @@ assert.equal(extendPremium("2026-10-01T00:00:00Z", 6, now), "2027-05-09T10:00:00
 assert.equal(extendPremium("2027-01-01T00:00:00Z", 12, now), "2028-01-01T00:00:00.000Z");
 
 console.log("Payment tests passed.");
+
+// 5. Refunds: a full refund takes back the months; partial refunds keep Premium.
+{
+  const { shortenPremium, fullyRefundedPayment } = await import("../lib/razorpay.ts");
+  const at = new Date("2026-11-10T00:00:00Z");
+  assert.equal(shortenPremium("2027-11-10T00:00:00.000Z", 12, at), null);
+  assert.equal(shortenPremium("2028-05-10T00:00:00.000Z", 12, at), "2027-05-10T00:00:00.000Z");
+  assert.equal(shortenPremium(null, 1, at), null);
+  const full = {
+    event: "payment.refunded",
+    payload: {
+      payment: {
+        entity: { id: "pay_1", amount: 49900, amount_refunded: 49900, refund_status: "full" },
+      },
+    },
+  };
+  assert.equal(fullyRefundedPayment(full), "pay_1");
+  const partial = {
+    event: "payment.refunded",
+    payload: {
+      payment: {
+        entity: { id: "pay_2", amount: 49900, amount_refunded: 10000, refund_status: "partial" },
+      },
+    },
+  };
+  assert.equal(fullyRefundedPayment(partial), null);
+  const processed = {
+    event: "refund.processed",
+    payload: { refund: { entity: { payment_id: "pay_3", amount: 49900 } } },
+  };
+  assert.equal(
+    fullyRefundedPayment(processed, () => 49900),
+    "pay_3",
+  );
+  assert.equal(
+    fullyRefundedPayment(processed, () => 99900),
+    null,
+  );
+  assert.equal(fullyRefundedPayment({ event: "payment.captured", payload: full.payload }), null);
+  console.log("Refund tests passed.");
+}

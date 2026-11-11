@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { payments, readers } from "@/db/schema";
-import { extendPremium, planById } from "./razorpay";
+import { extendPremium, planById, shortenPremium } from "./razorpay";
 
 /**
  * Marks an order paid and extends the reader's Premium. Safe to call twice (checkout callback and
@@ -30,4 +30,35 @@ export async function activatePaidOrder(orderId: string, paymentId: string, paid
   const premiumUntil = extendPremium(current, plan.months);
   await db.update(readers).set({ plan: "premium", premiumUntil }).where(eq(readers.id, reader.id));
   return { ok: true as const, premiumUntil };
+}
+
+/**
+ * A payment was refunded in full: mark it refunded and take back the months it bought.
+ * Safe to call more than once (Razorpay can send several refund events for one payment).
+ */
+export async function revokeRefundedPayment(paymentId: string) {
+  const db = getDb();
+  const claimed = await db
+    .update(payments)
+    .set({ status: "refunded" })
+    .where(and(eq(payments.paymentId, paymentId), eq(payments.status, "paid")))
+    .returning();
+  const order = claimed[0];
+  if (!order) return { ok: true as const, already: true };
+  const reader = (await db.select().from(readers).where(eq(readers.id, order.readerId)))[0];
+  if (!reader) return { ok: false as const, reason: "reader missing" };
+  const months = planById(order.plan)?.months ?? 0;
+  const premiumUntil =
+    reader.plan === "premium" ? shortenPremium(reader.premiumUntil, months) : null;
+  await db
+    .update(readers)
+    .set(premiumUntil ? { premiumUntil } : { plan: "free", premiumUntil: null })
+    .where(eq(readers.id, reader.id));
+  return { ok: true as const, premiumUntil };
+}
+
+/** The amount (paise) recorded for a payment, to tell a full refund from a partial one. */
+export async function paidAmountFor(paymentId: string) {
+  const row = (await getDb().select().from(payments).where(eq(payments.paymentId, paymentId)))[0];
+  return row?.amount ?? 0;
 }

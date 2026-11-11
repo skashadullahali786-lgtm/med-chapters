@@ -25,6 +25,7 @@ import {
 import { message, post, request, statusLabel, type Revision, type SourceFile } from "@/lib/client";
 import ArticleReader from "./article-reader";
 import BlockEditor from "./block-editor";
+import Members from "./members";
 import ReferenceEditor from "./reference-editor";
 import QuestionEditor from "./question-editor";
 import ReviewQueue from "./review-queue";
@@ -41,8 +42,8 @@ type Props = {
   reload: () => Promise<void>;
   notify: (text: string) => void;
 };
-type Tab = "Articles" | "Editor" | "Prompt" | "Import" | "Sources" | "Review";
-const tabs: Tab[] = ["Articles", "Editor", "Review", "Prompt", "Import", "Sources"];
+type Tab = "Articles" | "Editor" | "Prompt" | "Import" | "Sources" | "Review" | "Members";
+const tabs: Tab[] = ["Articles", "Editor", "Review", "Prompt", "Import", "Sources", "Members"];
 const emptyArticle = (): Article => ({
   title: "",
   slug: "",
@@ -1545,6 +1546,12 @@ export default function Editorial({ user, articles, reload, notify }: Props) {
           </details>
         </section>
       )}
+      {tab === "Members" &&
+        (user ? (
+          <Members notify={notify} />
+        ) : (
+          <p className="muted">Sign in as an editor to manage members.</p>
+        ))}
       {tab === "Sources" && (
         <section aria-label="Private sources">
           <div className="form-grid">

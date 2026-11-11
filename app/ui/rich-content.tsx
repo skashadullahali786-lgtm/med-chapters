@@ -15,13 +15,13 @@ import {
   nestedListItems,
   isCallout,
   calloutLabels,
-  safeImage,
+  tileImages,
   safeLink,
   type Block,
   type ListItem,
 } from "@/lib/blocks";
 
-import NoteImage from "./note-image";
+import PhotoTile, { photoTileId } from "./photo-tile";
 import LabelledDiagram from "./labelled-diagram";
 import { parseCase } from "@/lib/clinical-case";
 import AlgorithmPlayer from "./algorithm-player";
@@ -201,15 +201,7 @@ export default function RichContent({
         </div>
       );
     } else if (block.kind === "image")
-      content = safeImage(block.source) ? (
-        <NoteImage
-          source={block.source!}
-          caption={block.caption || "Medical illustration"}
-          credit={block.credit}
-        />
-      ) : (
-        <p>{block.caption || "Image unavailable"}</p>
-      );
+      content = <PhotoTile id={photoTileId(tileImages(block))} images={tileImages(block)} />;
     else if (isCallout(block.kind)) {
       const contents = <RichContent body={block.text} references={references} onCite={onCite} />;
       content =

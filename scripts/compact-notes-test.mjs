@@ -89,3 +89,21 @@ assert.match(
   /Preserve this qualifier\.<\/p><section id="recall"><ul><li>Additional recall fact\./,
 );
 assert.ok(legacyRecall.indexOf("Additional recall fact.") < legacyRecall.indexOf("Next section"));
+
+// Several image lines with no blank line between them form one tile and round-trip unchanged.
+{
+  const {
+    parseBlocks: parse,
+    serializeBlocks: serialize,
+    tileImages,
+  } = await import("../lib/blocks.ts");
+  const tileBody =
+    '![Otoscopy](/api/media?id=00000000-0000-4000-8000-000000000001 "Original illustration")\n![Tympanic membrane](/api/media?id=00000000-0000-4000-8000-000000000002 "Original illustration")\n\n![Single](/api/media?id=00000000-0000-4000-8000-000000000003 "Original illustration")';
+  const tiles = parse(tileBody);
+  assert.equal(tiles.length, 2);
+  assert.equal(tileImages(tiles[0]).length, 2);
+  assert.equal(tileImages(tiles[0])[1].caption, "Tympanic membrane");
+  assert.equal(tileImages(tiles[1]).length, 1);
+  assert.equal(serialize(tiles), tileBody);
+  console.log("Photo tiles: multi-photo parsing and round-trip passed.");
+}
