@@ -229,6 +229,25 @@ assert.equal(
   parseBlocks(placed).find((block) => block.kind === "image").credit,
   "Original illustration",
 );
+// The one-ZIP prompt puts images in an images/ folder; captions may name them with that path.
+const folderPackage = readArticlePackage(
+  zipSync({
+    "article.json": strToU8(JSON.stringify({ schemaVersion: 1, article: seed })),
+    "visual_captions.json": strToU8(
+      JSON.stringify([
+        {
+          file: "images/01-pinna.png",
+          after_heading: "## Pinna landmarks",
+          caption: "Pinna landmarks",
+          credit: "Original illustration",
+        },
+      ]),
+    ),
+    "images/01-pinna.png": png,
+  }),
+);
+assert.equal(folderPackage.images[0].caption, "Pinna landmarks");
+assert.equal(folderPackage.images[0].heading, "Pinna landmarks");
 const legacyPackage = readArticlePackage(
   pkg({ "pinna.png": { heading: "Pinna landmarks", caption: "Pinna landmarks" } }),
 );

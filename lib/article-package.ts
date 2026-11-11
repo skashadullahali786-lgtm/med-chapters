@@ -78,7 +78,8 @@ function readCaptions(text: string, name: string) {
       : [];
   const captions = new Map<string, z.infer<typeof captionSchema>>();
   for (const [file, caption] of list) {
-    const key = file.toLowerCase();
+    // "images/01-x.png" and "01-x.png" name the same file: images are matched by file name.
+    const key = file.split("/").at(-1)!.toLowerCase();
     if (captions.has(key)) throw new Error(name + " has more than one caption for " + file + ".");
     captions.set(key, { ...caption, heading: caption.heading.replace(/^#{1,6}\s+/, "").trim() });
   }
