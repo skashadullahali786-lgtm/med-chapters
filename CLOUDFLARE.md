@@ -46,3 +46,20 @@ Go-live order (each step needs the owner's approval):
    `/editor` only (keep "Cookie path attribute" OFF so the editor cookie works site-wide).
    The site becomes public; editors start at `/editor`.
 5. When ready for search engines, remove `robots: noindex` in `app/layout.tsx`.
+
+## Reader email-and-password accounts
+
+Readers can create an account with name, email and password. The password only starts working
+after they type the 6-digit code emailed to them, so nobody can claim someone else's address.
+Passwords are stored as PBKDF2-SHA256 hashes; 8 wrong passwords lock the email for 15 minutes.
+
+Go-live (owner's approval for each step):
+
+1. Back up (`npm run backup`), then apply `drizzle/0005_reader_passwords.sql`:
+   `npx wrangler d1 migrations apply med-chapters --remote` (adds the `reader_passwords` table only).
+2. Create a free Resend account, add and verify the domain `medchapters.in` (Resend shows the DNS
+   records to add in Cloudflare DNS), and create an API key.
+3. `npx wrangler secret put RESEND_API_KEY --config dist/server/wrangler.direct.json` and
+   `npx wrangler secret put MAIL_FROM --config dist/server/wrangler.direct.json`
+   (value: `Med Chapters <noreply@medchapters.in>`).
+4. Deploy. The email form appears on /signin once both secrets are set.

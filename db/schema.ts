@@ -122,6 +122,25 @@ export const readers = sqliteTable("readers", {
   createdAt: text("created_at").notNull(),
   lastSeenAt: text("last_seen_at").notNull(),
 });
+/**
+ * Email-and-password sign-in for readers. A password only works after the reader proves the
+ * email with a 6-digit code, so nobody can claim someone else's address (or their Google account).
+ */
+export const readerPasswords = sqliteTable("reader_passwords", {
+  email: text("email").primaryKey(),
+  hash: text("hash"),
+  pendingHash: text("pending_hash"),
+  pendingName: text("pending_name").notNull().default(""),
+  codeHash: text("code_hash"),
+  codeExpires: text("code_expires"),
+  codeAttempts: integer("code_attempts").notNull().default(0),
+  codesSent: integer("codes_sent").notNull().default(0),
+  codeWindowStart: text("code_window_start"),
+  lastCodeAt: text("last_code_at"),
+  failedLogins: integer("failed_logins").notNull().default(0),
+  lockedUntil: text("locked_until"),
+  updatedAt: text("updated_at").notNull(),
+});
 /** Premium purchases (Razorpay orders). One row per order; `paid` once verified. */
 export const payments = sqliteTable(
   "payments",

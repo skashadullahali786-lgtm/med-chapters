@@ -14,6 +14,9 @@ declare namespace Cloudflare {
     RAZORPAY_KEY_ID?: string;
     RAZORPAY_KEY_SECRET?: string;
     RAZORPAY_WEBHOOK_SECRET?: string;
+    /** Resend API key and sender ("Med Chapters <noreply@medchapters.in>") for sign-in codes. */
+    RESEND_API_KEY?: string;
+    MAIL_FROM?: string;
     DB?: D1Database;
     BUCKET?: R2Bucket;
   }

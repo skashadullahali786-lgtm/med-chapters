@@ -9,6 +9,7 @@
 | `ASSETS` | Built Cloudflare asset binding | Worker authenticates before asset access |
 | `MED_ACCESS_ISSUER` | Verified Access team URL | Current production auth; issuer allowlist is enforced |
 | `MED_ACCESS_AUDIENCE` | Verified Access app audience | Current production auth |
+| `RESEND_API_KEY`, `MAIL_FROM` | Resend key and sender (e.g. `Med Chapters <noreply@medchapters.in>`) for reader sign-up and password-reset codes | Email-and-password sign-in stays hidden until both are set |
 | `MED_EDITOR_EMAILS` | Explicit editor email allowlist | Everyone admitted currently has editor access |
 | `MED_CHAPTERS_DIRECT` | Build-time flag in prepare script | Selects production Worker auth; not a Vercel runtime switch |
 | `CONNECTORS` | Optional starter service/local preview context | No implemented Med Chapters requirement for a paid connector |
