@@ -54,6 +54,9 @@ export default function AccountMenu({ viewer }: { viewer: ViewerSummary }) {
               })
             : "Free plan"}
         </p>
+        <a className="secondary" href="/account">
+          Profile &amp; settings
+        </a>
         <a className="secondary" href="/progress">
           Your progress
         </a>

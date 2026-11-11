@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { readerPasswords, readers } from "@/db/schema";
-import { sessionSecret } from "@/app/viewer";
+import { getViewer, sessionSecret } from "@/app/viewer";
 import { upsertReader } from "@/lib/reader-accounts";
 import { cookieHeader, readerCookie, sessionDays, signSession } from "@/lib/reader-session";
 import { mailReady, sendMail } from "@/lib/mail";
@@ -30,6 +30,12 @@ const schema = z.discriminatedUnion("action", [
     password: text(200),
   }),
   z.object({ action: z.literal("signin"), email: text(254), password: text(200) }),
+  z.object({
+    action: z.literal("change"),
+    email: text(254),
+    current: text(200),
+    password: text(200),
+  }),
   z.object({ action: z.literal("forgot"), email: text(254) }),
   z.object({
     action: z.literal("verify"),
@@ -139,6 +145,40 @@ export async function POST(req: Request) {
         return reply({ error }, 429);
     }
     return reply({ ok: true, step: "reset" });
+  }
+
+  if (input.action === "change") {
+    // Signed-in readers only, for their own email, and only with the current password.
+    const viewer = await getViewer();
+    if (viewer.kind !== "reader" || viewer.email?.toLowerCase() !== email)
+      return reply({ error: "Sign in again to change your password." }, 401);
+    if (row?.lockedUntil && Date.parse(row.lockedUntil) > Date.now())
+      return reply({ error: "Too many wrong tries. Wait 15 minutes or reset your password." }, 429);
+    if (!(await verifyPassword(input.current, row?.hash))) {
+      if (row)
+        await db
+          .update(readerPasswords)
+          .set({
+            failedLogins: row.failedLogins + 1 >= maxFailedLogins ? 0 : row.failedLogins + 1,
+            lockedUntil:
+              row.failedLogins + 1 >= maxFailedLogins ? later(lockMinutes) : row.lockedUntil,
+            updatedAt: now,
+          })
+          .where(eq(readerPasswords.email, email));
+      return reply({ error: "Your current password is not right." }, 401);
+    }
+    const problem = passwordProblem(input.password);
+    if (problem) return reply({ error: problem }, 400);
+    await db
+      .update(readerPasswords)
+      .set({
+        hash: await hashPassword(input.password),
+        failedLogins: 0,
+        lockedUntil: null,
+        updatedAt: now,
+      })
+      .where(eq(readerPasswords.email, email));
+    return reply({ ok: true, changed: true });
   }
 
   if (input.action === "signin") {

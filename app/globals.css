@@ -8278,3 +8278,153 @@ fieldset.calc-field > .calc-options {
   padding-left: 18px;
   font-size: 14px;
 }
+
+/* Profile & settings */
+.profile-page {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+}
+.profile-page h1 {
+  margin-bottom: 4px;
+}
+.profile-card {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.profile-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+}
+.profile-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+.profile-card p {
+  margin: 0;
+}
+.profile-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.15rem;
+}
+.profile-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.profile-inline,
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.profile-inline input {
+  flex: 1;
+  min-width: 200px;
+}
+.password-panel,
+.password-form,
+.delete-account {
+  display: grid;
+  gap: 10px;
+}
+.password-form label,
+.delete-account label {
+  display: grid;
+  gap: 4px;
+  max-width: 360px;
+  margin: 0;
+  font-size: 14px;
+}
+.password-panel .auth-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--soft);
+}
+.profile-payments {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.profile-payments td {
+  padding: 6px 4px;
+  border-top: 1px solid var(--line);
+}
+.profile-danger {
+  border-color: color-mix(in srgb, var(--error) 35%, var(--line));
+}
+.danger-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--error);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button.danger {
+  min-height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--error);
+  color: #fff;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+button.danger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.profile-page .account-settings {
+  margin-top: 0;
+}
+.reset-list {
+  display: grid;
+  gap: 4px;
+}
+.reset-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.reset-item > div:first-child {
+  display: grid;
+  flex: 1 1 320px;
+  gap: 2px;
+  font-size: 14px;
+}
+.reset-item .muted {
+  font-size: 13px;
+}
+.reset-list > p {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
