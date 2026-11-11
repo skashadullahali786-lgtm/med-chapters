@@ -77,6 +77,21 @@ export default function Backups({ notify }: { notify: (text: string) => void }) 
         >
           {busy ? "Backing up…" : "Back up now"}
         </button>
+        <button
+          type="button"
+          className="secondary"
+          disabled={busy}
+          onClick={async () => {
+            try {
+              const result = await post<{ message: string }>("/api/owner/test-alert", {});
+              notify(result.message);
+            } catch (error) {
+              notify(message(error));
+            }
+          }}
+        >
+          Send test alert
+        </button>
         <label>
           File to download
           <select value={file} onChange={(event) => setFile(event.target.value)}>
