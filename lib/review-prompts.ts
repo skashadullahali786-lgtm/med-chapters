@@ -22,3 +22,44 @@ export function repairPrompt(title: string, problems: string[]) {
     "Return the complete corrected chapter in the same format as before (the same JSON structure, including the evidence array), followed by a short list of what you changed.",
   ].join("\n");
 }
+
+/** Asks for extra MCQs for a chapter, in the exact import shape, without repeating existing ones. */
+export function moreQuestionsPrompt(
+  chapter: { title: string; subject: string; body: string; references: { title: string }[] },
+  existing: string[],
+  count: number,
+) {
+  return [
+    `Write ${count} new NEET-PG / INI-CET style single-best-answer questions for the ${chapter.subject} chapter "${chapter.title}".`,
+    "Use only facts stated in the chapter text below and in its references. Do not invent facts, doses, cut-offs or PYQ years.",
+    "Mix them: about one third recall, one third clinical application (a short patient vignette) and one third two-step reasoning. Make every distractor plausible and from the same category as the answer, with exactly one best answer.",
+    "Do not repeat or lightly reword any of these existing questions:",
+    ...existing.map((question, index) => `${index + 1}. ${question.slice(0, 200)}`),
+    "Return ONLY a JSON array, no other text, where each item is:",
+    JSON.stringify(
+      {
+        case: "optional short shared vignette, or omit",
+        question: "the stem",
+        options: ["A", "B", "C", "D"],
+        answer: 0,
+        explanations: [
+          "why A is right or wrong",
+          "why B is right or wrong",
+          "why C is right or wrong",
+          "why D is right or wrong",
+        ],
+        clue: "the key word in the stem that points to the answer",
+        trap: "the most tempting wrong option and why it is wrong",
+        takeaway: "one-line fact to remember",
+      },
+      null,
+      1,
+    ),
+    "\"answer\" is the index (0–3) of the correct option. Cite the correct option's explanation with the chapter's reference numbers [n] where the chapter does. A doctor checks every question before it is published.",
+    "",
+    `References: ${chapter.references.map((reference, index) => `[${index + 1}] ${reference.title}`).join("; ") || "none listed"}`,
+    "",
+    "Chapter text:",
+    chapter.body.slice(0, 30000),
+  ].join("\n");
+}

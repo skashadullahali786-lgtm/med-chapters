@@ -93,7 +93,7 @@ export const articleSchema = z.object({
         takeaway: z.string().min(5).max(500),
       }),
     )
-    .max(10),
+    .max(30),
 });
 export type Article = Omit<z.infer<typeof articleSchema>, "formattingPreference"> & {
   formattingPreference?: "compact_high_yield";

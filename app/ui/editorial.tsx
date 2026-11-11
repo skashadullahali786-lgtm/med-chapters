@@ -28,6 +28,7 @@ import BlockEditor from "./block-editor";
 import Members from "./members";
 import Dashboard from "./dashboard";
 import CoverageMap from "./coverage";
+import MoreQuestions from "./more-questions";
 import ReferenceEditor from "./reference-editor";
 import QuestionEditor from "./question-editor";
 import ReviewQueue from "./review-queue";
@@ -213,6 +214,8 @@ export default function Editorial({ user, articles, reload, notify }: Props) {
   const [sourceSubject, setSourceSubject] = useState("ENT");
   const [sourceTopic, setSourceTopic] = useState("");
   const [preview, setPreview] = useState<Article | null>(null);
+  // Chapters waiting for a doctor's approval, shown on the Review tab.
+  const waiting = articles.filter((article) => article.status === "review").length;
   const [articleFilter, setArticleFilter] = useState("all");
   const promptOutput = useRef<HTMLTextAreaElement>(null);
 
@@ -816,6 +819,11 @@ export default function Editorial({ user, articles, reload, notify }: Props) {
             }}
           >
             {item}
+            {item === "Review" && waiting > 0 && (
+              <span className="tab-count" aria-label={`${waiting} waiting`}>
+                {waiting}
+              </span>
+            )}
           </button>
         ))}
       </nav>
@@ -1106,6 +1114,14 @@ export default function Editorial({ user, articles, reload, notify }: Props) {
             <details className="structured-fields">
               <summary>Questions ({draft.mcqs.length})</summary>
               <QuestionEditor value={draft.mcqs} onChange={(value) => change("mcqs", value)} />
+            </details>
+            <details className="structured-fields">
+              <summary>More questions with AI</summary>
+              <MoreQuestions
+                draft={draft}
+                notify={notify}
+                onAdd={(questions) => change("mcqs", [...draft.mcqs, ...questions])}
+              />
             </details>
             <div className="form-grid">
               <label>
@@ -1626,7 +1642,22 @@ export default function Editorial({ user, articles, reload, notify }: Props) {
         ))}
       {tab === "Coverage" &&
         (user ? (
-          <CoverageMap notify={notify} />
+          <CoverageMap
+            notify={notify}
+            onWrite={(subject, topic) => {
+              setPrompt({
+                ...prompt,
+                subject,
+                system: "",
+                topic: topic.replace(/:.*$/, "").trim(),
+                subtopic: topic.includes(":") ? topic.replace(/^[^:]*:\s*/, "") : "",
+                topicType: "Auto",
+              });
+              setTab("Prompt");
+              window.scrollTo(0, 0);
+              notify(`Prompt filled for ${topic}. Check it, then copy.`);
+            }}
+          />
         ) : (
           <p className="muted">Sign in as an editor to see coverage.</p>
         ))}

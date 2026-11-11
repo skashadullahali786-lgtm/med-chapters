@@ -85,3 +85,15 @@ Go-live (owner's approval for each step):
    (default 90 reminder emails a day, under Resend's free 100/day; raise it on a paid plan).
 4. Make coupons on Manage → Members → Coupons. Referral codes (starting with MC) are made
    automatically for each reader on their Progress page.
+
+## Weekly backup and error alerts
+
+- Every Sunday at 08:00 India time the Worker copies every database table to the private R2
+  bucket under `backups/<date>/` (one JSON file per table plus `manifest.json`). The last 12
+  weekly copies are kept; older ones are removed by the same job. Manage → Dashboard → Weekly
+  backups lists them, downloads any file and has "Back up now".
+- These copies live in the same Cloudflare account. Keep downloading an off-site copy now and
+  then (`npm run backup` on the Mac, or the Dashboard downloads).
+- Error alerts: set the plain variable `ALERT_EMAIL` (Workers & Pages → med-chapters → Settings →
+  Variables) to the owner's email. Server errors, a failed backup or failed reminder run then
+  send an email, at most one per kind every 30 minutes. Uses the same Resend sender.

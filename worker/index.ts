@@ -2,6 +2,8 @@ import { authenticateAccess } from "./access";
 import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import { runReminders } from "../lib/reminders";
+import { runBackup } from "../lib/weekly-backup";
+import { alertOwner } from "../lib/alerts";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 
 function privateResponse(response: Response) {
@@ -42,7 +44,26 @@ const worker = {
         const asset = await env.ASSETS.fetch(forwarded);
         if (asset.status !== 404) return privateResponse(asset);
       }
-      return privateResponse(await handler.fetch(forwarded, env, ctx));
+      // Server errors (not the deliberate 503 "not set up yet" answers) email the owner.
+      const path = new URL(request.url).pathname;
+      try {
+        const response = await handler.fetch(forwarded, env, ctx);
+        if (response.status >= 500 && response.status !== 503)
+          ctx.waitUntil(
+            alertOwner(
+              "Site error",
+              `${request.method} ${path} answered ${response.status}.`,
+            ).catch(() => undefined),
+          );
+        return privateResponse(response);
+      } catch (error) {
+        ctx.waitUntil(
+          alertOwner("Site error", `${request.method} ${path} crashed: ${String(error)}`).catch(
+            () => undefined,
+          ),
+        );
+        throw error;
+      }
     }
 
     let binding = ctx.props?.CONNECTORS;
@@ -73,14 +94,31 @@ const worker = {
 
 const scheduledWorker = {
   ...worker,
-  /** Daily cron (see scripts/prepare-cloudflare.mjs): reminder emails. */
+  /**
+   * Daily cron at 08:00 India time (see scripts/prepare-cloudflare.mjs): reminder emails, and on
+   * Sundays the weekly database backup. Failures email the owner.
+   */
   async scheduled(_controller: ScheduledController, _env: Cloudflare.Env, ctx: ExecutionContext) {
+    const sunday = new Date(Date.now() + 5.5 * 3_600_000).getUTCDay() === 0;
     ctx.waitUntil(
       runReminders().then(
         (result) => console.log("Reminders:", JSON.stringify(result)),
-        (error) => console.error("Reminders failed:", error),
+        (error) => {
+          console.error("Reminders failed:", error);
+          return alertOwner("Reminder emails failed", String(error));
+        },
       ),
     );
+    if (sunday)
+      ctx.waitUntil(
+        runBackup().then(
+          (result) => console.log("Weekly backup:", JSON.stringify(result)),
+          (error) => {
+            console.error("Weekly backup failed:", error);
+            return alertOwner("Weekly backup failed", String(error));
+          },
+        ),
+      );
   },
 };
 

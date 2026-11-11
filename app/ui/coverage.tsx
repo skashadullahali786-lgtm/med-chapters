@@ -10,7 +10,14 @@ type Coverage = {
 }[];
 
 /** Manage → Coverage: which checklist topics have a chapter, and which still need one. */
-export default function CoverageMap({ notify }: { notify: (text: string) => void }) {
+export default function CoverageMap({
+  notify,
+  onWrite,
+}: {
+  notify: (text: string) => void;
+  /** Fills the chapter prompt for a missing topic and opens the Prompt tab. */
+  onWrite?: (subject: string, topic: string) => void;
+}) {
   const [data, setData] = useState<Coverage | null>(null);
   const [onlyMissing, setOnlyMissing] = useState(false);
   useEffect(() => {
@@ -76,7 +83,18 @@ export default function CoverageMap({ notify }: { notify: (text: string) => void
                           .join(" · ")}
                       </span>
                     ) : (
-                      <span className="coverage-missing">Missing</span>
+                      <span className="coverage-actions">
+                        <span className="coverage-missing">Missing</span>
+                        {onWrite && (
+                          <button
+                            type="button"
+                            className="secondary"
+                            onClick={() => onWrite(subject.subject, topic.name)}
+                          >
+                            Write this
+                          </button>
+                        )}
+                      </span>
                     )}
                   </li>
                 ))}

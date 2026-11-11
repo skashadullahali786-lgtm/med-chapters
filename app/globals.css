@@ -8428,3 +8428,103 @@ button.danger:disabled {
   margin: 6px 0 0;
   font-size: 13px;
 }
+
+/* Editor: more questions with AI */
+.more-questions {
+  display: grid;
+  gap: 10px;
+}
+.more-questions p {
+  margin: 0;
+}
+.more-questions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+.more-questions-row label {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 13px;
+}
+.more-questions textarea {
+  width: 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}
+.more-questions > .primary {
+  justify-self: start;
+}
+.tab-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--warning);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+.coverage-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.coverage-actions button {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.backups {
+  display: grid;
+  gap: 10px;
+}
+.backups h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.backups p {
+  margin: 0;
+  font-size: 14px;
+}
+.backups-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+.backups-row label {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 13px;
+}
+.backups-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.backups-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.backups-list a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}

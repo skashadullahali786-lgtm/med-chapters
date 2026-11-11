@@ -15,13 +15,13 @@ const schema = z.discriminatedUnion("action", [
     answers: z
       .array(
         z.object({
-          index: z.number().int().min(0).max(9),
+          index: z.number().int().min(0).max(29),
           selected: z.number().int().min(0).max(3),
         }),
       )
       .min(1)
-      .max(10),
-    attempted: z.array(z.number().int().min(0).max(9)).max(10).optional(),
+      .max(30),
+    attempted: z.array(z.number().int().min(0).max(29)).max(30).optional(),
   }),
   z.object({
     action: z.literal("mistake"),

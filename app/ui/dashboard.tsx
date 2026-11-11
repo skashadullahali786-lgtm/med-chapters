@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { message, request } from "@/lib/client";
+import Backups from "./backups";
 
 type Stats = {
   readers: {
@@ -175,6 +176,7 @@ export default function Dashboard({ notify }: { notify: (text: string) => void }
           second look.
         </p>
       </section>
+      <Backups notify={notify} />
     </section>
   );
 }

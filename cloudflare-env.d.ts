@@ -19,6 +19,8 @@ declare namespace Cloudflare {
     MAIL_FROM?: string;
     /** Most reminder emails sent per day (default 90, under Resend's free 100/day). */
     MAIL_DAILY_LIMIT?: string;
+    /** Owner's email for error alerts (site errors, failed backups or reminder runs). */
+    ALERT_EMAIL?: string;
     /** Days of free Premium trial a new reader may start once (0 turns trials off; default 7). */
     TRIAL_DAYS?: string;
     DB?: D1Database;
