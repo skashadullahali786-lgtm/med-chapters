@@ -104,6 +104,7 @@ export default function ArticleReader({
   const contentsOpen = contentsChoice ?? wideScreen;
   const [mode, setMode] = useState<"notes" | "diagram">("notes");
   const [activeSection, setActiveSection] = useState("section-0");
+  const outlineNav = useRef<HTMLElement>(null);
   const hasDiagram = article.slug === "external-ear";
   const [focus, setFocus] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -267,6 +268,15 @@ export default function ArticleReader({
       .forEach((element) => observer.observe(element));
     return () => observer.disconnect();
   }, [article.body, article.slug, article.version, mode, preview]);
+  // Keep the current section in view inside the Contents list (it scrolls on its own).
+  useEffect(() => {
+    const nav = outlineNav.current;
+    const link = nav?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (!nav || !link || nav.scrollHeight <= nav.clientHeight) return;
+    const top = link.offsetTop;
+    if (top < nav.scrollTop + 8 || top + link.offsetHeight > nav.scrollTop + nav.clientHeight - 8)
+      nav.scrollTo({ top: Math.max(0, top - nav.clientHeight / 3), behavior: "smooth" });
+  }, [activeSection]);
   const noteBlocks = parseBlocks(article.body);
   // The High-yield/Detailed switch only matters when the chapter has "Detailed explanation" boxes.
   const hasDetail = /^>\s*\[!DETAIL\]\s*$/im.test(article.body);
@@ -563,16 +573,6 @@ export default function ArticleReader({
               </a>
             )}
           </p>
-          {connections.buildsOn.length > 0 && (
-            <p className="builds-on">
-              <strong>Builds on</strong>
-              {connections.buildsOn.map((topic) => (
-                <Link key={topic.slug} href={"/topic/" + topic.slug}>
-                  {topic.title}
-                </Link>
-              ))}
-            </p>
-          )}
           {hasDiagram && (
             <div
               className="reader-tabs"
@@ -1001,8 +1001,20 @@ export default function ArticleReader({
                 )}
               </details>
             )}
-            {(connections.leadsTo.length > 0 || connections.mentionedIn.length > 0) && (
+            {(connections.buildsOn.length > 0 ||
+              connections.leadsTo.length > 0 ||
+              connections.mentionedIn.length > 0) && (
               <section className="connections" aria-label="Connected topics">
+                {connections.buildsOn.length > 0 && (
+                  <div>
+                    <h2>Read first</h2>
+                    {connections.buildsOn.map((topic) => (
+                      <Link key={topic.slug} href={"/topic/" + topic.slug}>
+                        {topic.title} →
+                      </Link>
+                    ))}
+                  </div>
+                )}
                 {connections.leadsTo.length > 0 && (
                   <div>
                     <h2>Leads to</h2>
@@ -1037,52 +1049,54 @@ export default function ArticleReader({
             )}
           </div>
         </article>
-        <details
-          className="reading-outline"
-          open={contentsOpen}
-          onToggle={(event) => setContentsOpen(event.currentTarget.open)}
-        >
-          <summary>Contents</summary>
-          <nav aria-label="Article sections">
-            {headings.map((block) => (
+        <aside className="reading-outline">
+          <details
+            className="outline-contents"
+            open={contentsOpen}
+            onToggle={(event) => setContentsOpen(event.currentTarget.open)}
+          >
+            <summary>Contents</summary>
+            <nav aria-label="Article sections" ref={outlineNav}>
+              {headings.map((block) => (
+                <a
+                  key={block.id}
+                  href={"#" + block.anchor}
+                  data-level={block.level}
+                  aria-current={
+                    mode === "notes" && activeSection === block.anchor ? "location" : undefined
+                  }
+                  onClick={(event) => jumpTo(event, block.anchor!)}
+                >
+                  {block.text}
+                </a>
+              ))}
+              {!!article.pearls.length && recallAfter < 0 && (
+                <a
+                  href="#recall"
+                  aria-current={activeSection === "recall" ? "location" : undefined}
+                  onClick={(event) => jumpTo(event, "recall")}
+                >
+                  Rapid recall
+                </a>
+              )}
               <a
-                key={block.id}
-                href={"#" + block.anchor}
-                data-level={block.level}
-                aria-current={
-                  mode === "notes" && activeSection === block.anchor ? "location" : undefined
-                }
-                onClick={(event) => jumpTo(event, block.anchor!)}
+                href="#practice"
+                aria-current={activeSection === "practice" ? "location" : undefined}
+                onClick={(event) => jumpTo(event, "practice")}
               >
-                {block.text}
+                Practice
               </a>
-            ))}
-            {!!article.pearls.length && recallAfter < 0 && (
-              <a
-                href="#recall"
-                aria-current={activeSection === "recall" ? "location" : undefined}
-                onClick={(event) => jumpTo(event, "recall")}
-              >
-                Rapid recall
-              </a>
-            )}
-            <a
-              href="#practice"
-              aria-current={activeSection === "practice" ? "location" : undefined}
-              onClick={(event) => jumpTo(event, "practice")}
-            >
-              Practice
-            </a>
-            {article.references.length > 0 && (
-              <a
-                href="#references"
-                aria-current={activeSection === "references" ? "location" : undefined}
-                onClick={(event) => jumpTo(event, "references")}
-              >
-                References
-              </a>
-            )}
-          </nav>
+              {article.references.length > 0 && (
+                <a
+                  href="#references"
+                  aria-current={activeSection === "references" ? "location" : undefined}
+                  onClick={(event) => jumpTo(event, "references")}
+                >
+                  References
+                </a>
+              )}
+            </nav>
+          </details>
           {gallery.length > 0 && (
             <section className="outline-photos" aria-label="Photos in this chapter">
               <h2>
@@ -1106,7 +1120,7 @@ export default function ArticleReader({
               </div>
             </section>
           )}
-        </details>
+        </aside>
       </div>
     </TopicTitles.Provider>
   );
