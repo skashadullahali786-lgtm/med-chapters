@@ -12,7 +12,6 @@ export async function GET() {
   const settings = await settingsFor(id);
   return Response.json(
     {
-      daily: !!settings.emailDaily,
       weekly: !!settings.emailWeekly,
       renewal: !!settings.emailRenewal,
     },

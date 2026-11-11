@@ -53,9 +53,9 @@ async function send(
 }
 
 /**
- * Runs once a day (Worker cron, 08:00 India time): Premium renewal reminders first, then the
- * daily flashcard nudge, and on Sundays the weekly summary. Each email is sent at most once per
- * day (per expiry date for renewals), and only to readers who have not turned it off.
+ * Runs once a day (Worker cron, 08:00 India time): Premium renewal reminders, and on Sundays the
+ * weekly summary. Each email is sent at most once (per expiry date for renewals, per Sunday for
+ * the summary), and only to readers who have not turned it off.
  */
 export async function runReminders(now = new Date()) {
   const secret = readerSecret();
@@ -106,43 +106,7 @@ export async function runReminders(now = new Date()) {
     }
   }
 
-  // 2. Flashcards due today.
-  for (const reader of everyone) {
-    if (budget <= 0) break;
-    const mine = await options(reader.id);
-    if (!mine.emailDaily || mine.lastDailyAt?.slice(0, 10) === today) continue;
-    const [due] = await db
-      .select({ n: count() })
-      .from(cards)
-      .where(
-        and(
-          eq(cards.owner, "reader:" + reader.id),
-          eq(cards.archived, 0),
-          lte(cards.dueAt, now.toISOString()),
-        ),
-      );
-    if (!due?.n) continue;
-    if (
-      await send(
-        secret,
-        reader,
-        "daily",
-        `${due.n} flashcard${due.n === 1 ? " is" : "s are"} due today`,
-        [
-          `You have ${due.n} flashcard${due.n === 1 ? "" : "s"} due for review.`,
-          "A few minutes now keeps them in memory for the exam.",
-          "",
-          `Review now: ${siteUrl}/?view=revision`,
-        ],
-      )
-    ) {
-      budget--;
-      sent++;
-      await mark(reader.id, { lastDailyAt: today });
-    }
-  }
-
-  // 3. Sunday: the week in numbers.
+  // 2. Sunday: the week in numbers.
   if (weekday === 0) {
     const since = new Date(now.getTime() - 7 * dayMs).toISOString();
     for (const reader of everyone) {

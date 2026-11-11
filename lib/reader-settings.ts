@@ -5,13 +5,12 @@ import { readerSettings } from "@/db/schema";
 import { usableSecret } from "./reader-session";
 import { siteUrl } from "./brand";
 
-export type EmailKind = "daily" | "weekly" | "renewal";
+export type EmailKind = "weekly" | "renewal";
 export const emailKinds: Record<EmailKind, string> = {
-  daily: "Daily flashcard reminder",
   weekly: "Weekly progress summary",
   renewal: "Premium renewal reminder",
 };
-const column = { daily: "emailDaily", weekly: "emailWeekly", renewal: "emailRenewal" } as const;
+const column = { weekly: "emailWeekly", renewal: "emailRenewal" } as const;
 
 /** The same secret that signs reader sessions (development has a fixed local one). */
 export function readerSecret() {

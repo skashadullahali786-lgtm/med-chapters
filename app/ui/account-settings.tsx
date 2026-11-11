@@ -3,9 +3,8 @@
 import { useEffect, useState } from "react";
 import { Copy, Gift, Mail } from "lucide-react";
 
-type Emails = { daily: boolean; weekly: boolean; renewal: boolean };
+type Emails = { weekly: boolean; renewal: boolean };
 const labels: Record<keyof Emails, [string, string]> = {
-  daily: ["Daily flashcard reminder", "Only on days when cards are due"],
   weekly: ["Weekly progress summary", "Sunday morning: questions, accuracy, cards due"],
   renewal: ["Premium renewal reminder", "Five days before Premium ends"],
 };
