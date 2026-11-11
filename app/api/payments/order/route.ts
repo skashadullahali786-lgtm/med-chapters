@@ -4,6 +4,7 @@ import { payments } from "@/db/schema";
 import { getViewer } from "@/app/viewer";
 import { amountFor, planById } from "@/lib/razorpay";
 import { paymentsEnabled } from "@/lib/payments-config";
+import { discountFor, discounted } from "@/lib/pricing";
 
 /** Creates a Razorpay order for a signed-in reader and returns what Checkout needs. */
 export async function POST(req: Request) {
@@ -14,11 +15,19 @@ export async function POST(req: Request) {
   const viewer = await getViewer();
   if (viewer.kind !== "reader" || !viewer.id)
     return Response.json({ error: "Sign in to buy Premium." }, { status: 401 });
-  const input = (await req.json().catch(() => null)) as { plan?: unknown } | null;
+  const input = (await req.json().catch(() => null)) as { plan?: unknown; code?: unknown } | null;
   const plan = planById(typeof input?.plan === "string" ? input.plan : "");
   if (!plan) return Response.json({ error: "Choose a plan." }, { status: 400 });
   const readerId = viewer.id.replace(/^reader:/, "");
-  const amount = amountFor(plan.id);
+  // A coupon or referral code is checked again here; the browser's price is never trusted.
+  let amount = amountFor(plan.id);
+  let coupon: string | null = null;
+  if (typeof input?.code === "string" && input.code.trim()) {
+    const discount = await discountFor(input.code, readerId);
+    if ("error" in discount) return Response.json(discount, { status: 400 });
+    amount = discounted(plan.price, discount.percent);
+    coupon = discount.coupon;
+  }
   const response = await fetch("https://api.razorpay.com/v1/orders", {
     method: "POST",
     headers: {
@@ -29,7 +38,7 @@ export async function POST(req: Request) {
       amount,
       currency: "INR",
       receipt: ("mc_" + readerId.slice(0, 8) + "_" + Date.now()).slice(0, 40),
-      notes: { reader: readerId, plan: plan.id },
+      notes: { reader: readerId, plan: plan.id, ...(coupon ? { coupon } : {}) },
     }),
   }).catch(() => null);
   if (!response)
@@ -60,6 +69,7 @@ export async function POST(req: Request) {
     amount,
     currency: "INR",
     status: "created",
+    coupon,
     createdAt: new Date().toISOString(),
   });
   return Response.json({

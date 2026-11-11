@@ -152,8 +152,69 @@ export const payments = sqliteTable(
     currency: text("currency").notNull().default("INR"),
     status: text("status").notNull().default("created"),
     paymentId: text("payment_id"),
+    /** Coupon or referral code used ("ref:CODE" for a referral), if any. */
+    coupon: text("coupon"),
     createdAt: text("created_at").notNull(),
     paidAt: text("paid_at"),
   },
   (table) => [index("payments_reader_idx").on(table.readerId)],
+);
+
+/** Per-reader settings: email reminders, trial use and their referral code. */
+export const readerSettings = sqliteTable("reader_settings", {
+  readerId: text("reader_id").primaryKey(),
+  emailDaily: integer("email_daily").notNull().default(1),
+  emailWeekly: integer("email_weekly").notNull().default(1),
+  emailRenewal: integer("email_renewal").notNull().default(1),
+  lastDailyAt: text("last_daily_at"),
+  lastWeeklyAt: text("last_weekly_at"),
+  renewalSentFor: text("renewal_sent_for"),
+  trialUsedAt: text("trial_used_at"),
+  referralCode: text("referral_code").unique(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+/** Discount codes made by the owner on the Members page. */
+export const coupons = sqliteTable("coupons", {
+  code: text("code").primaryKey(),
+  percent: integer("percent").notNull(),
+  maxUses: integer("max_uses"),
+  uses: integer("uses").notNull().default(0),
+  expiresAt: text("expires_at"),
+  active: integer("active").notNull().default(1),
+  note: text("note").notNull().default(""),
+  createdAt: text("created_at").notNull(),
+});
+
+/** One row per reader per weekly grand test. */
+export const grandResults = sqliteTable(
+  "grand_results",
+  {
+    id: text("id").primaryKey(),
+    week: text("week").notNull(),
+    readerId: text("reader_id").notNull(),
+    name: text("name").notNull().default(""),
+    correct: integer("correct").notNull(),
+    wrong: integer("wrong").notNull(),
+    marks: integer("marks").notNull(),
+    total: integer("total").notNull(),
+    seconds: integer("seconds").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [index("grand_results_week_idx").on(table.week, table.marks)],
+);
+
+/** Daily reading counts per chapter for the owner dashboard (no personal data). */
+export const chapterReads = sqliteTable(
+  "chapter_reads",
+  {
+    id: text("id").primaryKey(),
+    slug: text("slug").notNull(),
+    day: text("day").notNull(),
+    views: integer("views").notNull().default(0),
+    depthSum: integer("depth_sum").notNull().default(0),
+    depthCount: integer("depth_count").notNull().default(0),
+    finished: integer("finished").notNull().default(0),
+  },
+  (table) => [index("chapter_reads_day_idx").on(table.day)],
 );

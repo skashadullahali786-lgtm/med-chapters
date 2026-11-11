@@ -12,7 +12,7 @@
     "start": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 127.0.0.1 --inspector-port 0",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate",
-    "test:notes": "node scripts/compact-notes-test.mjs && node scripts/notes-engine-test.mjs && node scripts/document-editor-test.mjs && node scripts/structured-notes-test.mjs && node scripts/learning-features-test.mjs && node scripts/reader-access-test.mjs && node scripts/evidence-test.mjs && node scripts/payments-test.mjs && node scripts/password-test.mjs",
+    "test:notes": "node scripts/compact-notes-test.mjs && node scripts/notes-engine-test.mjs && node scripts/document-editor-test.mjs && node scripts/structured-notes-test.mjs && node scripts/learning-features-test.mjs && node scripts/reader-access-test.mjs && node scripts/evidence-test.mjs && node scripts/payments-test.mjs && node scripts/password-test.mjs && node scripts/growth-test.mjs",
     "test:notes:workflow": "node scripts/notes-engine-test.mjs --api",
     "typecheck": "tsc --noEmit --incremental false",
     "db:local": "node scripts/init-local-db.mjs",

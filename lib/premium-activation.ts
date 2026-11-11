@@ -1,6 +1,6 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { getDb } from "@/db";
-import { payments, readers } from "@/db/schema";
+import { coupons, payments, readerSettings, readers } from "@/db/schema";
 import { extendPremium, planById, shortenPremium } from "./razorpay";
 
 /**
@@ -29,6 +29,7 @@ export async function activatePaidOrder(orderId: string, paymentId: string, paid
   const current = reader.plan === "premium" ? reader.premiumUntil : null;
   const premiumUntil = extendPremium(current, plan.months);
   await db.update(readers).set({ plan: "premium", premiumUntil }).where(eq(readers.id, reader.id));
+  if (order.coupon) await rewardCode(order.coupon, reader.id);
   return { ok: true as const, premiumUntil };
 }
 
@@ -61,4 +62,30 @@ export async function revokeRefundedPayment(paymentId: string) {
 export async function paidAmountFor(paymentId: string) {
   const row = (await getDb().select().from(payments).where(eq(payments.paymentId, paymentId)))[0];
   return row?.amount ?? 0;
+}
+
+/** After a paid order: count a coupon use, or give the referrer one free month. */
+async function rewardCode(code: string, buyerId: string) {
+  const db = getDb();
+  if (!code.startsWith("ref:")) {
+    await db
+      .update(coupons)
+      .set({ uses: sql`${coupons.uses} + 1` })
+      .where(eq(coupons.code, code));
+    return;
+  }
+  const referrer = (
+    await db
+      .select()
+      .from(readerSettings)
+      .where(eq(readerSettings.referralCode, code.slice(4)))
+  )[0];
+  if (!referrer || referrer.readerId === buyerId) return;
+  const reader = (await db.select().from(readers).where(eq(readers.id, referrer.readerId)))[0];
+  if (!reader) return;
+  const current = reader.plan === "premium" ? reader.premiumUntil : null;
+  await db
+    .update(readers)
+    .set({ plan: "premium", premiumUntil: extendPremium(current, 1) })
+    .where(eq(readers.id, reader.id));
 }

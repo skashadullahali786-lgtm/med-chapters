@@ -44,16 +44,52 @@ export default function BuyPremium({
   signedIn,
   testMode,
   active = false,
+  initialCode = "",
+  trialDays = 0,
 }: {
   enabled: boolean;
   signedIn: boolean;
   testMode: boolean;
   /** Already Premium: buying again extends the end date. */
   active?: boolean;
+  /** From a shared link such as /premium?code=MCABC123. */
+  initialCode?: string;
+  /** Days of free trial this reader may start now (0 = not offered). */
+  trialDays?: number;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  const [code, setCode] = useState(initialCode);
+  const [deal, setDeal] = useState<{ label: string; prices: Record<string, number> } | null>(null);
+  const [codeError, setCodeError] = useState("");
+
+  async function applyCode() {
+    if (!signedIn) {
+      router.push("/signin?return_to=" + encodeURIComponent("/premium?code=" + code));
+      return;
+    }
+    setCodeError("");
+    try {
+      setDeal(await postJson("/api/payments/coupon", { code }));
+    } catch (error) {
+      setDeal(null);
+      setCodeError((error as Error).message);
+    }
+  }
+
+  async function startTrial() {
+    setBusy("trial");
+    try {
+      await postJson("/api/payments/trial", {});
+      setMessage(`Your ${trialDays}-day Premium trial has started. Enjoy!`);
+      router.refresh();
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function buy(planId: string) {
     if (!signedIn) {
@@ -72,7 +108,7 @@ export default function BuyPremium({
         plan: string;
         name: string;
         email?: string;
-      }>("/api/payments/order", { plan: planId });
+      }>("/api/payments/order", { plan: planId, ...(deal && code ? { code } : {}) });
       const checkout = new window.Razorpay!({
         key: order.keyId,
         order_id: order.orderId,
@@ -111,6 +147,19 @@ export default function BuyPremium({
 
   return (
     <>
+      {trialDays > 0 && signedIn && !active && (
+        <div className="trial-offer">
+          <div>
+            <strong>Try Premium free for {trialDays} days</strong>
+            <span className="muted">
+              No payment details needed. It simply ends after {trialDays} days.
+            </span>
+          </div>
+          <button className="primary" disabled={busy !== null} onClick={() => void startTrial()}>
+            {busy === "trial" ? "Starting…" : "Start free trial"}
+          </button>
+        </div>
+      )}
       <div className="plan-grid">
         {premiumPlans.map((plan) => (
           <div key={plan.id} className={"plan" + ("best" in plan && plan.best ? " best" : "")}>
@@ -118,7 +167,15 @@ export default function BuyPremium({
               <span className="plan-tag">Most popular · best value</span>
             )}
             <h2>{plan.label}</h2>
-            <p className="plan-price">₹{plan.price}</p>
+            <p className="plan-price">
+              {deal ? (
+                <>
+                  <s className="muted">₹{plan.price}</s> ₹{deal.prices[plan.id]}
+                </>
+              ) : (
+                <>₹{plan.price}</>
+              )}
+            </p>
             <p className="muted">
               {plan.months === 1 ? "per month" : `≈ ₹${Math.round(plan.price / plan.months)}/month`}
             </p>
@@ -140,6 +197,38 @@ export default function BuyPremium({
           </div>
         ))}
       </div>
+      {enabled && (
+        <form
+          className="coupon-apply"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void applyCode();
+          }}
+        >
+          <label>
+            Coupon or referral code
+            <input
+              value={code}
+              maxLength={24}
+              placeholder="e.g. JR2026"
+              onChange={(event) => {
+                setCode(event.target.value);
+                setDeal(null);
+                setCodeError("");
+              }}
+            />
+          </label>
+          <button className="secondary" disabled={!code.trim()}>
+            Apply
+          </button>
+          {deal && <span className="coupon-ok">{deal.label} applied</span>}
+          {codeError && (
+            <span className="auth-error" role="alert">
+              {codeError}
+            </span>
+          )}
+        </form>
+      )}
       {enabled && (
         <p className="muted">
           One-time payment, no auto-renewal

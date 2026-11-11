@@ -12,6 +12,7 @@ import { testModes } from "@/lib/mock-test";
 import { getViewer, summarize } from "@/app/viewer";
 import SiteHeader from "@/app/ui/site-header";
 import SiteFooter from "@/app/ui/site-footer";
+import AccountSettings from "@/app/ui/account-settings";
 export const dynamic = "force-dynamic";
 export const metadata = { title: `Your progress · ${brandName}`, robots: { index: false } };
 
@@ -256,6 +257,7 @@ export default async function ProgressPage() {
             </p>
           )}
         </section>
+        <AccountSettings />
       </main>
       <SiteFooter />
     </div>

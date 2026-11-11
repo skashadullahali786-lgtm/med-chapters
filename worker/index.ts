@@ -1,6 +1,7 @@
 import { authenticateAccess } from "./access";
 import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
+import { runReminders } from "../lib/reminders";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 
 function privateResponse(response: Response) {
@@ -70,4 +71,17 @@ const worker = {
   },
 };
 
-export default worker;
+const scheduledWorker = {
+  ...worker,
+  /** Daily cron (see scripts/prepare-cloudflare.mjs): reminder emails. */
+  async scheduled(_controller: ScheduledController, _env: Cloudflare.Env, ctx: ExecutionContext) {
+    ctx.waitUntil(
+      runReminders().then(
+        (result) => console.log("Reminders:", JSON.stringify(result)),
+        (error) => console.error("Reminders failed:", error),
+      ),
+    );
+  },
+};
+
+export default scheduledWorker;

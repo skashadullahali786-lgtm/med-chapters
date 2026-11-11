@@ -7,6 +7,25 @@ import { premiumPlans } from "@/lib/plans";
 import { paymentsEnabled, paymentsTestMode } from "@/lib/payments-config";
 import BuyPremium from "@/app/ui/buy-premium";
 import { getViewer, summarize } from "@/app/viewer";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/db";
+import { payments } from "@/db/schema";
+import { settingsFor } from "@/lib/reader-settings";
+import { trialDays } from "@/lib/pricing";
+
+type SearchParams = Record<string, string | string[] | undefined>;
+
+/** Days of free trial this reader can still start (new readers who never had Premium). */
+async function trialFor(viewer: Awaited<ReturnType<typeof getViewer>>) {
+  const days = trialDays();
+  if (!days || viewer.kind !== "reader" || !viewer.id || viewer.premiumUntil) return 0;
+  const readerId = viewer.id.replace(/^reader:/, "");
+  const [settings, bought] = await Promise.all([
+    settingsFor(readerId),
+    getDb().select({ id: payments.id }).from(payments).where(eq(payments.readerId, readerId)),
+  ]);
+  return settings.trialUsedAt || bought.length ? 0 : days;
+}
 export const dynamic = "force-dynamic";
 export const metadata = {
   title: `Premium · ${brandName}`,
@@ -56,8 +75,11 @@ const mark = (cell: Cell) =>
     cell
   );
 
-export default async function Premium() {
+export default async function Premium({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const viewer = await getViewer();
+  const rawCode = (await searchParams).code;
+  const initialCode = (Array.isArray(rawCode) ? rawCode[0] : (rawCode ?? "")).slice(0, 24);
+  const trial = await trialFor(viewer);
   const active = viewer.tier === "premium";
   const yearly = premiumPlans.find((plan) => plan.months === 12)!;
   return (
@@ -92,6 +114,8 @@ export default async function Premium() {
           signedIn={viewer.kind === "reader"}
           testMode={paymentsTestMode()}
           active={active}
+          initialCode={initialCode}
+          trialDays={trial}
         />
         {!paymentsEnabled() && (
           <p className="muted">

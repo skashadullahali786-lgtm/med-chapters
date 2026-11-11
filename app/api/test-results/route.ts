@@ -19,12 +19,12 @@ const input = z.object({
     .array(
       z.object({
         slug: z.string().max(120),
-        index: z.number().int().min(0).max(9),
+        index: z.number().int().min(0).max(199),
         selected: z.number().int().min(0).max(3).nullable(),
       }),
     )
     .min(1)
-    .max(50),
+    .max(100),
 });
 
 /** Scores a finished test on the server, saves it, and sends wrong answers to Revision. */

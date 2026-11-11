@@ -1,4 +1,4 @@
-import { Crown, Lock, Timer } from "lucide-react";
+import { Crown, Lock, Timer, Trophy } from "lucide-react";
 import { brandName } from "@/lib/brand";
 import { publishedLibrary } from "@/lib/server-article";
 import { redirect } from "next/navigation";
@@ -10,13 +10,17 @@ import {
   freeTestSize,
   secondsPerQuestion,
   testSizes,
+  testStyles,
+  type TestStyle,
+  grandWeek,
 } from "@/lib/mock-test";
 import { hasPremium } from "@/lib/plans";
-import { customPool, testHistory } from "@/lib/test-history";
+import { customPool, flaggedQuestions, testHistory } from "@/lib/test-history";
 import { getViewer, summarize } from "@/app/viewer";
 import SiteHeader from "@/app/ui/site-header";
 import SiteFooter from "@/app/ui/site-footer";
 import MockTest from "@/app/ui/mock-test";
+import TutorTest from "@/app/ui/tutor-test";
 export const dynamic = "force-dynamic";
 export const metadata = {
   title: `Mock test · ${brandName}`,
@@ -27,6 +31,8 @@ export const metadata = {
 
 type SearchParams = Record<string, string | string[] | undefined>;
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+const all = (value: string | string[] | undefined) =>
+  Array.isArray(value) ? value : value ? [value] : [];
 
 export default async function TestPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
@@ -34,10 +40,8 @@ export default async function TestPage({ searchParams }: { searchParams: Promise
   // Each test has its own seed in the URL, so the page renders the same questions every time.
   if (!Number.isSafeInteger(seed) || seed < 1) {
     const query = new URLSearchParams();
-    for (const key of ["subject", "count", "mode"]) {
-      const value = first(params[key]);
-      if (value) query.set(key, value);
-    }
+    for (const key of ["subject", "chapter", "count", "mode", "style"])
+      for (const value of all(params[key])) if (value) query.append(key, value);
     query.set("seed", String(newSeed()));
     redirect("/test?" + query.toString());
   }
@@ -45,7 +49,13 @@ export default async function TestPage({ searchParams }: { searchParams: Promise
   const summary = summarize(viewer);
   const library = await publishedLibrary();
   const subjects = [...new Set(library.map((article) => article.subject))];
-  const subject = subjects.find((item) => item === first(params.subject));
+  const chosenSubjects = subjects.filter((item) => all(params.subject).includes(item));
+  const chapter = library.find(
+    (article) =>
+      article.slug === first(params.chapter) &&
+      (!chosenSubjects.length || chosenSubjects.includes(article.subject)),
+  );
+  const style: TestStyle = first(params.style) === "tutor" ? "tutor" : "timed";
   const premium = hasPremium(viewer.tier);
   const total = library.reduce((sum, article) => sum + article.mcqs.length, 0);
   const requested = first(params.mode) as TestMode | undefined;
@@ -53,12 +63,15 @@ export default async function TestPage({ searchParams }: { searchParams: Promise
   const mode: TestMode = premium && requested && requested in testModes ? requested : "all";
   const pool = viewer.id && mode !== "all" ? await customPool(viewer.id, library, mode) : {};
   const questions = buildTest(library, viewer.tier, {
-    subject,
+    subjects: chosenSubjects,
+    chapter: chapter?.slug,
     count: Number(first(params.count)),
     seed,
     ...pool,
   });
   const history = viewer.id ? (await testHistory(viewer.id)).slice(0, 5) : [];
+  const flags = viewer.id ? await flaggedQuestions(viewer.id) : [];
+  const label = (chapter ? chapter.title : chosenSubjects.join(", ")).slice(0, 100);
 
   return (
     <div className="app">
@@ -75,24 +88,36 @@ export default async function TestPage({ searchParams }: { searchParams: Promise
           </p>
         </header>
 
+        <a className="grand-card" href="/test/grand">
+          <Trophy size={22} aria-hidden="true" />
+          <span>
+            <strong>Weekly grand test · {grandWeek().replace("-W", " · week ")}</strong>
+            <span className="muted">
+              50 questions, the same for everyone this week. See your rank and percentile.
+            </span>
+          </span>
+        </a>
+
         {premium ? (
-          <form className="test-setup" method="get" action="/test">
+          <form className="test-setup test-builder" method="get" action="/test">
             <label>
               Test type
               <select name="mode" defaultValue={mode}>
-                {Object.entries(testModes).map(([value, label]) => (
+                {Object.entries(testModes).map(([value, text]) => (
                   <option key={value} value={value}>
-                    {label}
+                    {text}
+                    {value === "flagged" ? ` (${flags.length})` : ""}
                   </option>
                 ))}
               </select>
             </label>
             <label>
-              Subject
-              <select name="subject" defaultValue={subject ?? ""}>
-                <option value="">All subjects</option>
-                {subjects.map((item) => (
-                  <option key={item}>{item}</option>
+              Style
+              <select name="style" defaultValue={style}>
+                {Object.entries(testStyles).map(([value, text]) => (
+                  <option key={value} value={value}>
+                    {text}
+                  </option>
                 ))}
               </select>
             </label>
@@ -111,10 +136,43 @@ export default async function TestPage({ searchParams }: { searchParams: Promise
                 ))}
               </select>
             </label>
-            <button className="secondary" type="submit">
-              New test
-            </button>
-            <span className="muted">{total} questions in the bank</span>
+            <label>
+              One chapter (optional)
+              <select name="chapter" defaultValue={chapter?.slug ?? ""}>
+                <option value="">Any chapter</option>
+                {subjects.map((name) => (
+                  <optgroup key={name} label={name}>
+                    {library
+                      .filter((article) => article.subject === name && article.mcqs.length)
+                      .map((article) => (
+                        <option key={article.slug} value={article.slug}>
+                          {article.title}
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+            <fieldset className="test-subjects">
+              <legend>Subjects (none ticked = all)</legend>
+              {subjects.map((name) => (
+                <label key={name} className="checkbox-label">
+                  <input
+                    type="checkbox"
+                    name="subject"
+                    value={name}
+                    defaultChecked={chosenSubjects.includes(name)}
+                  />
+                  {name}
+                </label>
+              ))}
+            </fieldset>
+            <div className="test-builder-go">
+              <button className="primary" type="submit">
+                Build my test
+              </button>
+              <span className="muted">{total} questions in the bank</span>
+            </div>
           </form>
         ) : viewer.kind !== "visitor" ? (
           <aside className="lock-notice premium">
@@ -160,22 +218,29 @@ export default async function TestPage({ searchParams }: { searchParams: Promise
             </aside>
           </div>
         ) : questions.length ? (
-          <MockTest
-            key={seed}
-            questions={questions}
-            premium={premium}
-            mode={mode}
-            subject={subject ?? ""}
-            candidate={summary.name || "Candidate"}
-            seconds={questions.length * secondsPerQuestion}
-          />
+          style === "tutor" ? (
+            <TutorTest key={seed} questions={questions} mode={mode} subject={label} flags={flags} />
+          ) : (
+            <MockTest
+              key={seed}
+              questions={questions}
+              premium={premium}
+              mode={mode}
+              subject={label}
+              flags={flags}
+              candidate={summary.name || "Candidate"}
+              seconds={questions.length * secondsPerQuestion}
+            />
+          )
         ) : (
           <p className="empty">
             {mode === "mistakes"
               ? "No wrong answers to practise. Well done!"
               : mode === "new"
                 ? "You have tried every question here."
-                : "No questions yet for this subject."}
+                : mode === "flagged"
+                  ? "No flagged questions yet. Tap “Review later” on any question after a test."
+                  : "No questions yet for this subject."}
           </p>
         )}
         {history.length > 0 && (

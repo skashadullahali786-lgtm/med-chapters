@@ -36,5 +36,7 @@ config.d1_databases = [
 ];
 config.r2_buckets = [{ binding: "BUCKET", bucket_name: bucketName }];
 config.assets = { ...config.assets, binding: "ASSETS", run_worker_first: true };
+// Reminder emails once a day at 08:00 India time (02:30 UTC).
+config.triggers = { crons: ["30 2 * * *"] };
 await writeFile("dist/server/wrangler.direct.json", JSON.stringify(config, null, 2) + "\n");
 console.log("Prepared dist/server/wrangler.direct.json for private Cloudflare deployment.");

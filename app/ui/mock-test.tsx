@@ -6,6 +6,7 @@ import type { TestMode, TestQuestion } from "@/lib/mock-test";
 import { post, message } from "@/lib/client";
 import ShareButtons from "./share-buttons";
 import Confetti from "./confetti";
+import FlagQuestion from "./flag-question";
 
 /** Citation marks like [2] point at the chapter's reference list, which a test does not show. */
 const clean = (text: string) => text.replace(/\s*\[\d+(?:\s*[,–-]\s*\d+)*\]/g, "");
@@ -35,6 +36,8 @@ export default function MockTest({
   candidate,
   mode,
   subject,
+  grand,
+  flags = [],
 }: {
   questions: TestQuestion[];
   premium: boolean;
@@ -42,7 +45,16 @@ export default function MockTest({
   candidate: string;
   mode: TestMode;
   subject: string;
+  /** This week's grand test (e.g. "2026-W46"): scored once, ranked against everyone. */
+  grand?: string;
+  /** Question ids the reader already flagged. */
+  flags?: string[];
 }) {
+  const [grandRank, setGrandRank] = useState<{
+    rank: number;
+    takers: number;
+    percentile: number;
+  } | null>(null);
   const [saved, setSaved] = useState<{
     percentile?: number;
     best: number;
@@ -86,6 +98,19 @@ export default function MockTest({
   useEffect(() => {
     if (!submitted) return;
     top.current?.scrollIntoView({ block: "start" });
+    const answerList = questions.map((q, index) => ({
+      slug: q.slug,
+      index: q.index,
+      selected: answers[index] ?? null,
+    }));
+    if (grand) {
+      post<{ rank: number; takers: number; percentile: number }>("/api/grand-results", {
+        week: grand,
+        seconds: seconds - left,
+        answers: answerList,
+      }).then(setGrandRank, (failure) => setSaveError(message(failure)));
+      return;
+    }
     // Scored and saved on the server; wrong answers go to Revision → Missed.
     post<{ percentile?: number; best: number; taken: number }>("/api/test-results", {
       mode,
@@ -192,6 +217,13 @@ export default function MockTest({
             NEET-PG marking: <strong>{correct * 4 - (attempted - correct)}</strong> /{" "}
             {questions.length * 4} (+4 correct, −1 wrong)
           </span>
+          {grandRank && (
+            <span className="test-rank">
+              Rank {grandRank.rank} of {grandRank.takers} this week · better than{" "}
+              {grandRank.percentile}% of takers ·{" "}
+              <a href="/test/grand#leaderboard">See the leaderboard</a>
+            </span>
+          )}
           {saved && (
             <span className="test-rank">
               {saved.percentile !== undefined
@@ -208,22 +240,25 @@ export default function MockTest({
             {percent}% · {attempted} attempted · {attempted - correct} wrong · time used{" "}
             {clock(seconds - left)}
           </span>
+          <SubjectBreakdown questions={questions} answers={answers} />
           <div className="test-actions">
-            <a
-              className="primary"
-              href="/test"
-              onClick={(event) => {
-                // Same subject and size, a fresh set of questions.
-                event.preventDefault();
-                const url = new URL(location.href);
-                url.searchParams.delete("seed");
-                location.assign(url.pathname + url.search);
-              }}
-            >
-              New test
-            </a>
+            {!grand && (
+              <a
+                className="primary"
+                href="/test"
+                onClick={(event) => {
+                  // Same subject and size, a fresh set of questions.
+                  event.preventDefault();
+                  const url = new URL(location.href);
+                  url.searchParams.delete("seed");
+                  location.assign(url.pathname + url.search);
+                }}
+              >
+                New test
+              </a>
+            )}
             <a className="secondary" href="/progress">
-              Your progress
+              Your weak areas
             </a>
             {!premium && (
               <a className="secondary" href="/premium">
@@ -263,6 +298,11 @@ export default function MockTest({
                 <p className="muted">
                   Takeaway: {clean(q.takeaway)} · <a href={"/topic/" + q.slug}>{q.chapter}</a>
                 </p>
+                <FlagQuestion
+                  slug={q.slug}
+                  index={q.index}
+                  initial={flags.includes(q.slug + "#" + q.index)}
+                />
               </li>
             );
           })}
@@ -276,7 +316,7 @@ export default function MockTest({
     <div className="exam" role="application" aria-label="Mock test">
       <header className="exam-head">
         <div className="exam-title">
-          <strong>Med Chapters Mock Test</strong>
+          <strong>{grand ? "Med Chapters Grand Test" : "Med Chapters Mock Test"}</strong>
           <span>Computer-based test practice</span>
         </div>
         <div className="exam-candidate">
@@ -419,5 +459,43 @@ export default function MockTest({
         </div>
       )}
     </div>
+  );
+}
+
+/** After a test: correct answers per subject, weakest first. */
+export function SubjectBreakdown({
+  questions,
+  answers,
+}: {
+  questions: TestQuestion[];
+  answers: Record<number, number>;
+}) {
+  const bySubject = new Map<string, { right: number; total: number }>();
+  questions.forEach((q, index) => {
+    const tally = bySubject.get(q.subject) ?? { right: 0, total: 0 };
+    tally.total++;
+    if (answers[index] === q.answer) tally.right++;
+    bySubject.set(q.subject, tally);
+  });
+  if (bySubject.size < 2) return null;
+  const rows = [...bySubject].sort((a, b) => a[1].right / a[1].total - b[1].right / b[1].total);
+  return (
+    <table className="subject-breakdown">
+      <caption>By subject (weakest first)</caption>
+      <tbody>
+        {rows.map(([name, tally]) => {
+          const percent = Math.round((tally.right / tally.total) * 100);
+          return (
+            <tr key={name}>
+              <th scope="row">{name}</th>
+              <td>
+                {tally.right}/{tally.total}
+              </td>
+              <td className={percent < 50 ? "low" : ""}>{percent}%</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }

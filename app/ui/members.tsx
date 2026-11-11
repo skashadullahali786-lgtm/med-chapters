@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Crown, Search } from "lucide-react";
 import { message, post, request } from "@/lib/client";
+import Coupons from "./coupons";
 
 type Payment = {
   id: string;
@@ -84,6 +85,7 @@ export default function Members({ notify }: { notify: (text: string) => void }) 
   const premiumCount = members?.filter(isPremium).length ?? 0;
   return (
     <section aria-label="Members" className="members">
+      <Coupons notify={notify} />
       <form
         className="members-search"
         onSubmit={(event) => {

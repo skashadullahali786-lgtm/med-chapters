@@ -39,6 +39,7 @@ export async function customPool(
     }
     return { only };
   }
+  if (mode === "flagged") return { only: new Set(await flaggedQuestions(owner)) };
   if (mode === "new") {
     const tried = new Set(
       (
@@ -72,4 +73,9 @@ export async function percentile(percent: number) {
     .map((result) => result.percent);
   if (scores.length < 10) return undefined;
   return Math.round((scores.filter((score) => score < percent).length / scores.length) * 100);
+}
+
+/** Question ids ("slug#index") the reader flagged to review later. */
+export async function flaggedQuestions(owner: string) {
+  return (await readRecord<{ ids: string[] }>(owner, "~flags"))?.ids ?? [];
 }

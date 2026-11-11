@@ -7,7 +7,7 @@ import type { Article } from "./content";
  * Per-reader records kept in the progress table under reserved slugs starting with "~"
  * (no schema change needed). Chapter slugs never start with "~".
  */
-export type RecordKey = "~daily" | "~tests";
+export type RecordKey = "~daily" | "~tests" | "~flags" | "~notes";
 
 export async function readRecord<T>(owner: string, key: RecordKey): Promise<T | undefined> {
   const [row] = await getDb()

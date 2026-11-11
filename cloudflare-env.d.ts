@@ -17,6 +17,10 @@ declare namespace Cloudflare {
     /** Resend API key and sender ("Med Chapters <noreply@medchapters.in>") for sign-in codes. */
     RESEND_API_KEY?: string;
     MAIL_FROM?: string;
+    /** Most reminder emails sent per day (default 90, under Resend's free 100/day). */
+    MAIL_DAILY_LIMIT?: string;
+    /** Days of free Premium trial a new reader may start once (0 turns trials off; default 7). */
+    TRIAL_DAYS?: string;
     DB?: D1Database;
     BUCKET?: R2Bucket;
   }
