@@ -268,6 +268,69 @@ export default function ArticleReader({
       .forEach((element) => observer.observe(element));
     return () => observer.disconnect();
   }, [article.body, article.slug, article.version, mode, preview]);
+  // Arriving from "Found in the notes" (?q=…): mark the searched words in the chapter.
+  useEffect(() => {
+    const words = (new URLSearchParams(location.search).get("q") ?? "")
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((word) => word.length >= 3)
+      .slice(0, 5);
+    const root = articleRef.current?.querySelector(".article-body");
+    if (!words.length || !root || typeof Highlight === "undefined" || !CSS.highlights) return;
+    const ranges: Range[] = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode() && ranges.length < 200) {
+      const node = walker.currentNode as Text;
+      const text = node.data.toLowerCase();
+      for (const word of words) {
+        for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + word.length)) {
+          const range = document.createRange();
+          range.setStart(node, at);
+          range.setEnd(node, at + word.length);
+          ranges.push(range);
+        }
+      }
+    }
+    CSS.highlights.set("search-hit", new Highlight(...ranges));
+    return () => {
+      CSS.highlights.delete("search-hit");
+    };
+  }, [article.body, mode]);
+
+  // Anonymous reading stats for the owner dashboard: a view now, and how far they read on leaving.
+  useEffect(() => {
+    if (preview) return;
+    const send = (body: object) =>
+      fetch("/api/reads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug: article.slug, ...body }),
+        keepalive: true,
+      }).catch(() => undefined);
+    void send({});
+    let deepest = 0;
+    let reported = false;
+    const measure = () => {
+      const element = articleRef.current;
+      if (!element) return;
+      const box = element.getBoundingClientRect();
+      const seen = Math.min(1, Math.max(0, (window.innerHeight - box.top) / box.height));
+      deepest = Math.max(deepest, Math.round(seen * 100));
+    };
+    const leave = () => {
+      if (reported || document.visibilityState !== "hidden") return;
+      reported = true;
+      measure();
+      void send({ depth: deepest });
+    };
+    window.addEventListener("scroll", measure, { passive: true });
+    document.addEventListener("visibilitychange", leave);
+    return () => {
+      window.removeEventListener("scroll", measure);
+      document.removeEventListener("visibilitychange", leave);
+    };
+  }, [article.slug, preview]);
+
   // Keep the current section in view inside the Contents list (it scrolls on its own).
   useEffect(() => {
     const nav = outlineNav.current;
@@ -449,6 +512,11 @@ export default function ArticleReader({
                   }
                   notesVisible={mode === "notes"}
                   notify={notify}
+                  chapter={
+                    signedIn && !preview
+                      ? { slug: article.slug, title: article.title, version: article.version ?? 0 }
+                      : undefined
+                  }
                 />
               </span>
               <button

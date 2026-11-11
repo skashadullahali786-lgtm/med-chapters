@@ -26,6 +26,8 @@ import { message, post, request, statusLabel, type Revision, type SourceFile } f
 import ArticleReader from "./article-reader";
 import BlockEditor from "./block-editor";
 import Members from "./members";
+import Dashboard from "./dashboard";
+import CoverageMap from "./coverage";
 import ReferenceEditor from "./reference-editor";
 import QuestionEditor from "./question-editor";
 import ReviewQueue from "./review-queue";
@@ -42,8 +44,27 @@ type Props = {
   reload: () => Promise<void>;
   notify: (text: string) => void;
 };
-type Tab = "Articles" | "Editor" | "Prompt" | "Import" | "Sources" | "Review" | "Members";
-const tabs: Tab[] = ["Articles", "Editor", "Review", "Prompt", "Import", "Sources", "Members"];
+type Tab =
+  | "Dashboard"
+  | "Articles"
+  | "Editor"
+  | "Prompt"
+  | "Import"
+  | "Sources"
+  | "Review"
+  | "Members"
+  | "Coverage";
+const tabs: Tab[] = [
+  "Dashboard",
+  "Articles",
+  "Editor",
+  "Review",
+  "Prompt",
+  "Import",
+  "Sources",
+  "Members",
+  "Coverage",
+];
 const emptyArticle = (): Article => ({
   title: "",
   slug: "",
@@ -1597,6 +1618,18 @@ export default function Editorial({ user, articles, reload, notify }: Props) {
           </details>
         </section>
       )}
+      {tab === "Dashboard" &&
+        (user ? (
+          <Dashboard notify={notify} />
+        ) : (
+          <p className="muted">Sign in as an editor to see the dashboard.</p>
+        ))}
+      {tab === "Coverage" &&
+        (user ? (
+          <CoverageMap notify={notify} />
+        ) : (
+          <p className="muted">Sign in as an editor to see coverage.</p>
+        ))}
       {tab === "Members" &&
         (user ? (
           <Members notify={notify} />

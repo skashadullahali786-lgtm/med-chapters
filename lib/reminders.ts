@@ -33,7 +33,9 @@ async function send(
   lines: string[],
 ) {
   const unsubscribe = await unsubscribeUrl(secret, reader.id, kind);
-  const hello = reader.name ? `Hi ${reader.name.split(" ")[0]},` : "Hi,";
+  const doctor = /^dr\.?\s+(\S+)/i.exec(reader.name.trim());
+  const first = doctor ? "Dr " + doctor[1] : reader.name.trim().split(/\s+/)[0];
+  const hello = first ? `Hi ${first},` : "Hi,";
   const text = [
     hello,
     "",
@@ -57,7 +59,9 @@ async function send(
  */
 export async function runReminders(now = new Date()) {
   const secret = readerSecret();
-  if (!secret || !mailReady()) return { sent: 0, skipped: "email not set up" };
+  // Locally, emails are printed to the server log instead of sent.
+  if (!secret || (!mailReady() && !import.meta.env.DEV))
+    return { sent: 0, skipped: "email not set up" };
   const db = getDb();
   const { date: today, weekday } = indiaDay(now);
   let budget = dailyLimit();

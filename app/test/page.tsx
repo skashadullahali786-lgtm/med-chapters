@@ -1,4 +1,4 @@
-import { Crown, Lock, Timer, Trophy } from "lucide-react";
+import { Crown, Images, Lock, Timer, Trophy } from "lucide-react";
 import { brandName } from "@/lib/brand";
 import { publishedLibrary } from "@/lib/server-article";
 import { redirect } from "next/navigation";
@@ -95,6 +95,14 @@ export default async function TestPage({ searchParams }: { searchParams: Promise
             <span className="muted">
               50 questions, the same for everyone this week. See your rank and percentile.
             </span>
+          </span>
+        </a>
+
+        <a className="grand-card" href="/test/images">
+          <Images size={22} aria-hidden="true" />
+          <span>
+            <strong>Image quiz · spot diagnosis</strong>
+            <span className="muted">Name the structure or finding in photos from the notes.</span>
           </span>
         </a>
 

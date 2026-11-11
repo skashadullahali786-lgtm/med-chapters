@@ -18,6 +18,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   alternates: { canonical: "/" },
   openGraph: { siteName: brandName, type: "website", images: ["/med-chapters.png"] },
+  twitter: { card: "summary_large_image", images: ["/med-chapters.png"] },
 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

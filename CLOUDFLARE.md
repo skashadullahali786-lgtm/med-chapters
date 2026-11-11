@@ -66,3 +66,22 @@ Go-live (owner's approval for each step):
    `npx wrangler secret put MAIL_FROM --config dist/server/wrangler.direct.json`
    (value: `Med Chapters <noreply@medchapters.in>`).
 4. Deploy. The email form appears on /signin once both secrets are set.
+
+## Growth features: reminders, tests, coupons, dashboard (migration 0006)
+
+Adds reminder emails (daily cron at 08:00 India time), the test builder and weekly grand test,
+coupons, referral codes, a one-time free trial, reading stats for the owner dashboard, the
+coverage map, search inside chapters, synced notes and the image quiz.
+
+Go-live (owner's approval for each step):
+
+1. Back up (`npm run backup`), then run only the new file on the live database:
+   `WRANGLER_LOG_PATH="$PWD/.wrangler/logs" npx wrangler d1 execute med-chapters --remote --file drizzle/0006_growth_features.sql`
+   It creates four new tables and adds one column (`payments.coupon`). Run it once: the
+   ALTER TABLE line fails if repeated, which is harmless but shows an error.
+2. Deploy (`npm run deploy:production`). The deploy also registers the daily cron trigger.
+3. Optional settings (Workers & Pages → med-chapters → Settings → Variables):
+   `TRIAL_DAYS` (default 7; `0` turns the free trial off) and `MAIL_DAILY_LIMIT`
+   (default 90 reminder emails a day, under Resend's free 100/day; raise it on a paid plan).
+4. Make coupons on Manage → Members → Coupons. Referral codes (starting with MC) are made
+   automatically for each reader on their Progress page.

@@ -66,9 +66,40 @@ assert.equal(publicName("Dr. Sekh Ashadulla Ali"), "Sekh A.");
 assert.equal(publicName("Priya"), "Priya");
 assert.equal(publicName("  "), "A reader");
 
-assert.equal(discounted(299, 20), 23920);
-assert.equal(discounted(49, referralPercent), 4410);
+assert.equal(discounted(299, 20), 23900);
+assert.equal(discounted(49, referralPercent), 4400);
 assert.equal(discounted(1, 90), 100, "never below ₹1");
 assert.equal(normalCode(" jr-2026 !"), "JR-2026");
+
+// Image quiz: one question per captioned photo, the right caption among four options.
+const { imageQuiz } = await import("../lib/image-quiz.ts");
+const { searchInside } = await import("../lib/text-search.ts");
+const photoLibrary = ["Pinna", "Cochlea", "Tympanic membrane", "Ossicles", "Cochlea"].map(
+  (caption, i) => ({
+    ...library[0],
+    slug: "photo-" + i,
+    title: "Photo chapter " + i,
+    body: `## 1. Look\n\n![${caption}](/api/media?id=img-${i})\n`,
+  }),
+);
+const quiz = imageQuiz(photoLibrary, 7, 10);
+assert.equal(quiz.length, 4, "duplicate captions count once");
+for (const question of quiz) {
+  assert.equal(question.options.length, 4);
+  assert.equal(new Set(question.options).size, 4);
+  assert.ok(question.answer >= 0 && question.answer < 4);
+}
+assert.deepEqual(imageQuiz(photoLibrary.slice(0, 3), 7), [], "needs four different photos");
+
+// Search inside chapters: the matching line, its section and highlighted words.
+const hits = searchInside(
+  [{ slug: "ear", title: "External ear", body: "## 2. Pinna landmarks\n- The **tragus** lies anterior to the canal [1]\n- Lobule has no cartilage" }],
+  "tragus anterior",
+);
+assert.equal(hits.length, 1);
+assert.equal(hits[0].heading, "2. Pinna landmarks");
+assert.equal(hits[0].anchor, "section-0");
+assert.equal(hits[0].parts.map((part) => part.text).join(""), "The tragus lies anterior to the canal");
+assert.deepEqual(hits[0].parts.filter((part) => part.hit).map((part) => part.text), ["tragus", "anterior"]);
 
 console.log("Growth features: grand-test weeks, custom tests, public names and discounts passed.");

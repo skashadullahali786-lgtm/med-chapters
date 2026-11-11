@@ -1,10 +1,10 @@
 "use client";
 
-import { Highlighter, Eraser } from "lucide-react";
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { Highlighter, Eraser, StickyNote } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useHydrated, useStoredValue, writeStoredValue } from "@/lib/client-state";
 
-type Span = { start: number; end: number };
+type Span = { start: number; end: number; text?: string; note?: string; at?: string };
 const fontKey = "med-chapters:reader-font";
 const markName = "med-chapters-notes";
 const fontMin = -2;
@@ -41,6 +41,17 @@ function selectedSpan(root: HTMLElement): Span | null {
     offset += node.length;
   }
   return start !== undefined && end > start ? { start, end } : null;
+}
+
+/** The chapter text between two offsets, as the reader saw it (for My notes). */
+function spanText(root: HTMLElement, span: Span) {
+  return noteTextNodes(root)
+    .map((node) => node.data)
+    .join("")
+    .slice(span.start, span.end)
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 600);
 }
 
 function highlightRanges(root: HTMLElement, spans: Span[]) {
@@ -83,6 +94,13 @@ function parseSpans(stored: string | null): Span[] {
           item.start >= 0 &&
           item.end > item.start,
       )
+      .map((item) => ({
+        start: item.start,
+        end: item.end,
+        ...(typeof item.text === "string" ? { text: item.text.slice(0, 600) } : {}),
+        ...(typeof item.note === "string" ? { note: item.note.slice(0, 2000) } : {}),
+        ...(typeof item.at === "string" ? { at: item.at } : {}),
+      }))
       .slice(0, 100);
   } catch {
     return [];
@@ -94,11 +112,14 @@ export default function ReadingControls({
   storageKey,
   notesVisible,
   notify,
+  chapter,
 }: {
   articleRef: RefObject<HTMLElement | null>;
   storageKey: string;
   notesVisible: boolean;
   notify?: (text: string) => void;
+  /** When signed in: highlights and notes are also saved to the account (My notes). */
+  chapter?: { slug: string; title: string; version: number };
 }) {
   const hydrated = useHydrated();
   const supported = hydrated && typeof Highlight !== "undefined" && !!CSS.highlights;
@@ -106,6 +127,26 @@ export default function ReadingControls({
   const storedHighlights = useStoredValue(storageKey);
   const highlights = useMemo(() => parseSpans(storedHighlights), [storedHighlights]);
   const captured = useRef<Span | null>(null);
+  const [draft, setDraft] = useState<{ span: Span; note: string } | null>(null);
+
+  // Signed in: bring this chapter's saved highlights from the account if this browser has none.
+  useEffect(() => {
+    if (!chapter || !hydrated) return;
+    if (parseSpans(storedHighlights).length) return;
+    fetch("/api/notes?slug=" + encodeURIComponent(chapter.slug))
+      .then((response) =>
+        response.ok
+          ? (response.json() as Promise<{ version: number; items: Span[] } | null>)
+          : null,
+      )
+      .then((saved) => {
+        if (saved?.items?.length && saved.version === chapter.version)
+          writeStoredValue(storageKey, JSON.stringify(saved.items));
+      })
+      .catch(() => undefined);
+    // Once per chapter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chapter?.slug, chapter?.version, hydrated]);
 
   useEffect(() => {
     captured.current = null;
@@ -132,12 +173,53 @@ export default function ReadingControls({
 
   function save(next: Span[]) {
     writeStoredValue(storageKey, JSON.stringify(next));
+    if (chapter)
+      void fetch("/api/notes", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...chapter,
+          items: next.map((item) => ({ ...item, text: item.text ?? "" })),
+        }),
+      }).catch(() => undefined);
   }
 
-  function toggleHighlight() {
+  function currentSpan() {
     const root = articleRef.current?.querySelector<HTMLElement>(".article-body");
     const span = (root && selectedSpan(root)) ?? captured.current;
     captured.current = null;
+    return root && span
+      ? { ...span, text: spanText(root, span), at: new Date().toISOString() }
+      : null;
+  }
+
+  function startNote() {
+    const span = currentSpan();
+    if (!span) {
+      notify?.("Select text in the notes, then tap the note button.");
+      return;
+    }
+    const existing = highlights.find((item) => item.start === span.start && item.end === span.end);
+    setDraft({ span, note: existing?.note ?? "" });
+    window.getSelection()?.removeAllRanges();
+  }
+
+  function saveNote() {
+    if (!draft) return;
+    const others = highlights.filter(
+      (item) => item.end <= draft.span.start || item.start >= draft.span.end,
+    );
+    if (others.length >= 100) {
+      notify?.("Remove a highlight before adding another.");
+      return;
+    }
+    save([...others, { ...draft.span, note: draft.note.trim() || undefined }]);
+    setDraft(null);
+    notify?.(chapter ? "Note saved to My notes." : "Note saved on this device.");
+  }
+
+  function toggleHighlight() {
+    const span = currentSpan();
     if (!span) {
       notify?.("Select text in the notes to highlight it.");
       return;
@@ -185,6 +267,45 @@ export default function ReadingControls({
         >
           <Highlighter size={18} aria-hidden="true" />
         </button>
+      )}
+      {supported && notesVisible && (
+        <button
+          className="icon-button"
+          title="Add a note to the selection"
+          aria-label="Add note"
+          onPointerDown={() => {
+            const root = articleRef.current?.querySelector<HTMLElement>(".article-body");
+            captured.current = root ? selectedSpan(root) : null;
+          }}
+          onClick={startNote}
+        >
+          <StickyNote size={18} aria-hidden="true" />
+        </button>
+      )}
+      {draft && (
+        <form
+          className="note-draft"
+          onSubmit={(event) => {
+            event.preventDefault();
+            saveNote();
+          }}
+        >
+          <blockquote>{draft.span.text}</blockquote>
+          <textarea
+            autoFocus
+            rows={3}
+            maxLength={2000}
+            placeholder="Your note (optional)"
+            value={draft.note}
+            onChange={(event) => setDraft({ ...draft, note: event.target.value })}
+          />
+          <div>
+            <button type="button" className="secondary" onClick={() => setDraft(null)}>
+              Cancel
+            </button>
+            <button className="primary">Save note</button>
+          </div>
+        </form>
       )}
       {supported && notesVisible && highlights.length > 0 && (
         <button

@@ -21,6 +21,8 @@ export async function GET() {
     { path: "/about", lastmod: undefined },
     { path: "/premium", lastmod: undefined },
     { path: "/test", lastmod: undefined },
+    { path: "/test/grand", lastmod: undefined },
+    { path: "/test/images", lastmod: undefined },
     { path: "/contact", lastmod: undefined },
     { path: "/privacy", lastmod: undefined },
     { path: "/terms", lastmod: undefined },

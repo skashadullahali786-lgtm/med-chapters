@@ -31,6 +31,7 @@ import HomeHero from "./ui/home-hero";
 import PrintStamp from "./ui/print-stamp";
 import BottomNav from "./ui/bottom-nav";
 import type { HomeData } from "@/lib/home";
+import { searchInside } from "@/lib/text-search";
 import { searchScore, relatedTopics } from "@/lib/search";
 
 type View = "library" | "saved" | "revision" | "admin";
@@ -399,6 +400,12 @@ export default function Workspace({
                     ))}
                   </select>
                 </form>
+                {view === "library" && query.trim().length >= 3 && (
+                  <SearchHits
+                    hits={searchInside(filtered.slice(0, 40), query)}
+                    query={query.trim()}
+                  />
+                )}
                 {system && (
                   <div className="system-filter">
                     <span>{system}</span>
@@ -659,5 +666,40 @@ export default function Workspace({
         </div>
       )}
     </div>
+  );
+}
+
+/** "Found in the notes": matching lines inside chapters, linked to the section they are in. */
+function SearchHits({ hits, query }: { hits: ReturnType<typeof searchInside>; query: string }) {
+  if (!hits.length) return null;
+  return (
+    <section className="search-hits" aria-label="Found in the notes">
+      <h2>Found in the notes</h2>
+      <ul>
+        {hits.map((hit, index) => (
+          <li key={hit.slug + index}>
+            <a
+              href={
+                "/topic/" +
+                hit.slug +
+                "?q=" +
+                encodeURIComponent(query) +
+                (hit.anchor ? "#" + hit.anchor : "")
+              }
+            >
+              <span className="search-hit-where">
+                {hit.title}
+                {hit.heading ? " › " + hit.heading : ""}
+              </span>
+              <span className="search-hit-line">
+                {hit.parts.map((part, i) =>
+                  part.hit ? <mark key={i}>{part.text}</mark> : part.text,
+                )}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

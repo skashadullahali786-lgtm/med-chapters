@@ -1,3 +1,4 @@
+import { subjectSlug } from "@/lib/subjects";
 import { brandName, siteUrl } from "@/lib/brand";
 import { notFound } from "next/navigation";
 import { publishedArticle as getArticle } from "@/lib/server-article";
@@ -12,7 +13,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: `${a.title} · ${brandName}`,
     description: a.summary,
     alternates: { canonical: "/topic/" + a.slug },
-    openGraph: { title: a.title, description: a.summary, type: "article" },
+    openGraph: {
+      title: a.title,
+      description: a.summary,
+      type: "article",
+      url: "/topic/" + a.slug,
+      images: ["/med-chapters.png"],
+    },
+    twitter: { card: "summary_large_image", title: a.title, description: a.summary },
   };
 }
 export default async function Topic({ params }: { params: Promise<{ slug: string }> }) {
@@ -40,9 +48,28 @@ export default async function Topic({ params }: { params: Promise<{ slug: string
       : {}),
     publisher: { "@type": "Organization", name: brandName, url: siteUrl },
   };
+  // Breadcrumbs in search results: Med Chapters › Subject › Chapter.
+  const breadcrumbs = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: brandName, item: siteUrl },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: a.subject,
+        item: `${siteUrl}/subject/${subjectSlug(a.subject)}`,
+      },
+      { "@type": "ListItem", position: 3, name: a.title, item: `${siteUrl}/topic/${a.slug}` },
+    ],
+  };
   return (
     <>
       <Workspace initialArticle={gateArticle(a, viewer.tier)} viewer={summarize(viewer)} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, "\\u003c") }}
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structured).replace(/</g, "\\u003c") }}

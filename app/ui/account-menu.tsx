@@ -60,6 +60,9 @@ export default function AccountMenu({ viewer }: { viewer: ViewerSummary }) {
         <Link className="secondary" href="/?view=saved">
           Saved chapters
         </Link>
+        <a className="secondary" href="/notes">
+          My notes
+        </a>
         {!premium && (
           <a className="primary" href="/premium">
             <Crown size={15} aria-hidden="true" /> Go Premium
